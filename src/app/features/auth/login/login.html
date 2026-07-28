@@ -1,0 +1,52 @@
+<div class="login-container">
+  <div class="login-card card">
+    <div class="brand">
+      <span class="material-symbols-outlined logo-icon">library_books</span>
+      <h1>SIGEBI</h1>
+      <p>Sistema de Gestión de Bibliotecas</p>
+    </div>
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="form-content">
+      
+      <div *ngIf="errorMessage()" class="alert alert-error">
+        <span class="material-symbols-outlined">error</span>
+        {{ errorMessage() }}
+      </div>
+
+      <div class="form-group">
+        <label for="cedula">Cédula</label>
+        <div class="input-wrapper">
+          <span class="material-symbols-outlined input-icon">badge</span>
+          <input 
+            type="text" 
+            id="cedula" 
+            formControlName="cedula" 
+            class="input-control with-icon" 
+            placeholder="Ej. 0000000000"
+            [class.invalid]="loginForm.get('cedula')?.invalid && loginForm.get('cedula')?.touched"
+          >
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Contraseña</label>
+        <div class="input-wrapper">
+          <span class="material-symbols-outlined input-icon">lock</span>
+          <input 
+            type="password" 
+            id="password" 
+            formControlName="password" 
+            class="input-control with-icon" 
+            placeholder="Tu contraseña"
+            [class.invalid]="loginForm.get('password')?.invalid && loginForm.get('password')?.touched"
+          >
+        </div>
+      </div>
+
+      <button type="submit" class="btn-primary btn-block" [disabled]="isLoading()">
+        <span *ngIf="!isLoading()">Iniciar Sesión</span>
+        <span *ngIf="isLoading()" class="spinner"></span>
+      </button>
+    </form>
+  </div>
+</div>

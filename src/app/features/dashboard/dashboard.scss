@@ -1,0 +1,106 @@
+.dashboard {
+  .header-section {
+    margin-bottom: 32px;
+    
+    h1 {
+      font-size: 28px;
+      margin-bottom: 4px;
+    }
+    
+    p {
+      color: var(--text-muted);
+      font-size: 15px;
+    }
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 24px;
+    
+    .stat-card {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      
+      .icon-wrapper {
+        width: 56px;
+        height: 56px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        
+        .material-symbols-outlined {
+          font-size: 28px;
+        }
+        
+        &.bg-blue {
+          background-color: var(--primary-light);
+          color: var(--primary-color);
+        }
+        
+        &.bg-green {
+          background-color: #e6fcf5;
+          color: var(--success-color);
+        }
+        
+        &.bg-orange {
+          background-color: #fff3e0;
+          color: var(--warning-color);
+        }
+        
+        &.bg-red {
+          background-color: #ffe3e3;
+          color: var(--danger-color);
+        }
+      }
+
+      &:hover {
+        .icon-wrapper {
+          transform: scale(1.1);
+          &.bg-blue { background-color: var(--primary-color); color: #ffffff; }
+          &.bg-green { background-color: var(--success-color); color: #ffffff; }
+          &.bg-orange { background-color: var(--warning-color); color: #ffffff; }
+          &.bg-red { background-color: var(--danger-color); color: #ffffff; }
+        }
+      }
+      
+      .content {
+        h3 {
+          font-size: 24px;
+          margin-bottom: 4px;
+          line-height: 1;
+        }
+        
+        p {
+          color: var(--text-muted);
+          font-size: 13px;
+          font-weight: 500;
+          margin: 0;
+        }
+      }
+    }
+  }
+
+  .loading-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px;
+    color: var(--text-muted);
+    gap: 16px;
+  }
+}
+
+.spinner-dark {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  border: 3px solid rgba(0,0,0,0.1);
+  border-radius: 50%;
+  border-top-color: var(--primary-color);
+  animation: spin 1s ease-in-out infinite;
+}

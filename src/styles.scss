@@ -1,0 +1,377 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import "@ng-select/ng-select/themes/default.theme.css";
+
+/* Ng-Select Customization for SIGEBI Dark/Light theme */
+.ng-select {
+  @apply font-sans text-sm;
+  
+  .ng-select-container {
+    background-color: var(--bg-color);
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    @apply rounded-xl min-h-[42px] shadow-sm;
+    transition: all 0.2s ease;
+    
+    &:hover {
+      border-color: rgba(37, 99, 235, 0.5); /* brand-blue with opacity */
+    }
+  }
+
+  &.ng-select-focused:not(.ng-select-opened) > .ng-select-container {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 1px var(--primary-color);
+  }
+
+  .ng-dropdown-panel {
+    background-color: var(--surface-color);
+    border: 1px solid var(--border-color);
+    @apply rounded-xl shadow-lg mt-1 overflow-hidden z-50;
+    
+    .ng-dropdown-panel-items {
+      .ng-option {
+        background-color: var(--surface-color);
+        color: var(--text-main);
+        @apply py-2.5 px-4 transition-colors;
+        
+        &.ng-option-marked {
+          background-color: var(--surface-hover);
+        }
+        &.ng-option-selected {
+          color: var(--primary-color);
+          background-color: var(--primary-light);
+          @apply font-medium;
+        }
+      }
+    }
+  }
+
+  .ng-value-container .ng-value {
+    color: var(--text-main);
+  }
+  
+  /* Multi-select chips */
+  &.ng-select-multiple .ng-select-container .ng-value-container .ng-value {
+    background-color: var(--primary-light);
+    color: var(--primary-color);
+    border: 1px solid rgba(37, 99, 235, 0.2);
+    @apply rounded-lg px-2 py-1 mr-2 mt-1 mb-1 font-medium text-xs;
+    
+    .ng-value-icon {
+      border-left: 1px solid rgba(37, 99, 235, 0.2);
+      &:hover {
+        background-color: rgba(37, 99, 235, 0.1);
+      }
+    }
+  }
+
+  .ng-arrow-wrapper .ng-arrow {
+    border-top-color: var(--text-muted);
+  }
+  
+  .ng-clear-wrapper {
+    color: var(--text-muted);
+    &:hover {
+      color: var(--danger-color);
+    }
+  }
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap');
+:root {
+  // Light Mode Colors (Premium UI)
+  --bg-color: #f4f7f6;
+  --surface-color: #ffffff;
+  --surface-hover: #f9fbfc;
+  --primary-color: #2563EB;
+  --primary-hover: #1E3A8A;
+  --primary-light: #EFF6FF;
+  --secondary-color: #06B6D4;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --border-color: #e2e8f0;
+  --success-color: #10b981;
+  --warning-color: #f59e0b;
+  --danger-color: #ef4444;
+  --box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+  --border-radius: 12px;
+  --transition-speed: 0.3s;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-color: #0f172a;
+    --surface-color: #1e293b;
+    --surface-hover: #334155;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --border-color: #334155;
+    --box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  }
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+@media (prefers-color-scheme: dark) {
+  .glass {
+    background: rgba(30, 41, 59, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  font-family: 'Inter', sans-serif;
+  background-color: var(--bg-color);
+  color: var(--text-main);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+a {
+  text-decoration: none;
+  color: var(--primary-color);
+  transition: color var(--transition-speed) ease;
+  &:hover {
+    color: var(--primary-hover);
+  }
+}
+
+button {
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  border: none;
+  outline: none;
+  transition: all var(--transition-speed) ease;
+}
+
+.card {
+  background: var(--surface-color);
+  border-radius: var(--border-radius);
+  box-shadow: var(--box-shadow);
+  padding: 24px;
+  border: 1px solid var(--border-color);
+  transition: transform var(--transition-speed) ease, box-shadow var(--transition-speed) ease;
+
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.08);
+  }
+}
+
+.btn-primary {
+  background-color: var(--primary-color);
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 14px;
+  
+  &:hover {
+    background-color: var(--primary-hover);
+    box-shadow: 0 4px 12px rgba(74, 92, 255, 0.3);
+  }
+  
+  &:disabled {
+    background-color: var(--text-muted);
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+}
+
+.input-control {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: 'Inter', sans-serif;
+  background-color: var(--bg-color);
+  color: var(--text-main);
+  transition: all var(--transition-speed) ease;
+
+  &:focus {
+    border-color: var(--primary-color);
+    background-color: var(--surface-color);
+    box-shadow: 0 0 0 3px var(--primary-light);
+    outline: none;
+  }
+}
+
+// Custom Scrollbar
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-color);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--text-muted);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-main);
+}
+
+// Global Table Styles
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface-color);
+  
+  th, td {
+    padding: 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-color);
+  }
+  
+  th {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 600;
+    color: var(--text-muted);
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  
+  td {
+    font-size: 14px;
+    color: var(--text-main);
+  }
+  
+  tbody tr {
+    transition: background-color var(--transition-speed) ease;
+    
+    &:hover {
+      background-color: var(--surface-hover);
+    }
+  }
+}
+
+.badge {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  
+  &.badge-success {
+    background-color: #e6fcf5;
+    color: var(--success-color);
+  }
+  
+  &.badge-warning {
+    background-color: #fff3e0;
+    color: var(--warning-color);
+  }
+  
+  &.badge-danger {
+    background-color: #ffe3e3;
+    color: var(--danger-color);
+  }
+  
+  &.badge-info {
+    background-color: var(--primary-light);
+    color: var(--primary-color);
+  }
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 32px;
+  
+  h1 {
+    font-size: 28px;
+    margin-bottom: 4px;
+  }
+  
+  p {
+    color: var(--text-muted);
+    font-size: 15px;
+  }
+}
+
+// Modal Styles
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.2s ease-out;
+
+  .modal-content {
+    background: var(--surface-color);
+    width: 100%;
+    max-width: 500px;
+    border-radius: 16px;
+    box-shadow: var(--shadow-lg);
+    padding: 32px;
+    animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    
+    h2 {
+      margin-bottom: 24px;
+      font-size: 22px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+
+      label {
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-main);
+      }
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 32px;
+    }
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}

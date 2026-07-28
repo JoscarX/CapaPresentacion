@@ -1,0 +1,88 @@
+<div class="penalizaciones-page">
+  <div class="page-header">
+    <div>
+      <h1>Penalizaciones</h1>
+      <p>Control de usuarios suspendidos o penalizados.</p>
+    </div>
+    <button class="btn-primary" (click)="abrirModal()" style="background-color: var(--danger-color);">
+      <span class="material-symbols-outlined" style="vertical-align: middle; margin-right: 4px;">gavel</span>
+      Registrar Sanción
+    </button>
+  </div>
+
+  <div class="card p-0">
+    <div class="table-container" *ngIf="!isLoading()">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Visitante</th>
+            <th>Motivo</th>
+            <th>Fecha Inicio</th>
+            <th>Fecha Fin (Estimada)</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let p of penalizaciones()">
+            <td>#{{ p.id }}</td>
+            <td style="font-weight: 500;">{{ p.visitante?.nombreCompleto }}</td>
+            <td>{{ p.motivo }}</td>
+            <td>{{ p.fechaInicio | date:'shortDate' }}</td>
+            <td>{{ p.fechaFin | date:'shortDate' }}</td>
+            <td>
+              <span class="badge" [class.badge-danger]="p.activa" [class.badge-success]="!p.activa">
+                {{ p.activa ? 'Activa' : 'Resuelta' }}
+              </span>
+            </td>
+            <td>
+              <button *ngIf="p.activa" class="btn-primary" style="padding: 6px 12px; font-size: 12px; background: var(--success-color);" (click)="resolverPenalizacion(p.id)">
+                Resolver
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="penalizaciones().length === 0">
+            <td colspan="7" style="text-align: center; padding: 32px; color: var(--text-muted);">
+              No hay penalizaciones registradas.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    
+    <div *ngIf="isLoading()" class="loading-state" style="padding: 40px; text-align: center;">
+      <span class="spinner-dark"></span>
+      <p style="color: var(--text-muted); margin-top: 12px;">Cargando historial...</p>
+    </div>
+  </div>
+
+  <!-- Modal Nueva Penalización -->
+  <div class="modal-overlay" *ngIf="showModal()">
+    <div class="modal-content">
+      <h2>Registrar Sanción</h2>
+      <form [formGroup]="penalizacionForm" (ngSubmit)="guardarPenalizacion()">
+        <div class="form-group">
+          <label>Visitante</label>
+          <select class="input-control" formControlName="visitanteId">
+            <option value="">Seleccione un visitante...</option>
+            <option *ngFor="let v of visitantes()" [value]="v.id">{{ v.nombreCompleto }} ({{ v.cedula }})</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Motivo</label>
+          <input type="text" class="input-control" formControlName="motivo" placeholder="Ej. Daño de material">
+        </div>
+        <div class="form-group">
+          <label>Fecha Fin (Estimada)</label>
+          <input type="date" class="input-control" formControlName="fechaFin">
+        </div>
+        
+        <div class="modal-actions">
+          <button type="button" class="btn-primary" style="background: var(--surface-hover); color: var(--text-main);" (click)="cerrarModal()">Cancelar</button>
+          <button type="submit" class="btn-primary" style="background: var(--danger-color);" [disabled]="penalizacionForm.invalid">Guardar Sanción</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

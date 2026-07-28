@@ -1,0 +1,96 @@
+<div class="h-[calc(100vh-8rem)] flex flex-col gap-6">
+  
+  <!-- Header & Tabs -->
+  <div class="bg-surface-color rounded-2xl border border-border-color shadow-sm overflow-hidden flex-shrink-0">
+    <div class="pt-6 px-6 bg-surface-color">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
+        <div>
+          <h2 class="text-2xl font-outfit font-bold text-text-main flex items-center gap-2">
+            <lucide-icon name="shopping-cart" class="text-brand-blue" [size]="28"></lucide-icon>
+            Movimientos y Ventas
+          </h2>
+          <p class="text-sm text-text-muted mt-1">Registra salidas y entradas de inventario comercial.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="flex-1 overflow-y-auto">
+    
+    <!-- Tab Venta -->
+    <div class="max-w-3xl mx-auto">
+      <div class="bg-surface-color rounded-2xl border border-border-color shadow-sm p-6 relative overflow-hidden">
+        <div class="absolute -right-6 -top-6 w-32 h-32 bg-brand-blue opacity-5 rounded-full pointer-events-none"></div>
+        
+        <h3 class="text-lg font-bold text-text-main flex items-center gap-2 mb-6">
+          <lucide-icon name="dollar-sign" [size]="20" class="text-brand-blue"></lucide-icon>
+          Registrar Nueva Venta
+        </h3>
+
+        <form [formGroup]="ventaForm" (ngSubmit)="registrarVenta()" class="space-y-6">
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="md:col-span-2">
+              <label class="block text-sm font-bold text-text-main mb-2">Libro a Vender</label>
+              <ng-select [items]="libros()" bindLabel="nombre" bindValue="id" formControlName="libroId" placeholder="Buscar libro..." class="custom-ng-select">
+                <ng-template ng-option-tmp let-item="item">
+                  <div class="flex flex-col">
+                    <span class="font-medium">{{ item.nombre }}</span>
+                    <span class="text-xs text-text-muted">ISBN: {{ item.isbn }} | Stock: {{ item.cantidadDisponible || 0 }}</span>
+                  </div>
+                </ng-template>
+              </ng-select>
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-sm font-bold text-text-main mb-2">Comprador (Visitante)</label>
+              <ng-select [items]="visitantes()" bindLabel="nombreCompleto" bindValue="id" formControlName="visitanteId" placeholder="Buscar visitante..." class="custom-ng-select">
+                <ng-template ng-option-tmp let-item="item">
+                  <div class="flex flex-col">
+                    <span class="font-medium">{{ item.nombreCompleto }}</span>
+                    <span class="text-xs text-text-muted">{{ item.cedula }}</span>
+                  </div>
+                </ng-template>
+              </ng-select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-bold text-text-main mb-2">Precio Unitario ($)</label>
+              <div class="relative">
+                <lucide-icon name="dollar-sign" [size]="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"></lucide-icon>
+                <input type="number" step="0.01" formControlName="precioUnitario" readonly class="w-full pl-9 pr-4 py-2 bg-surface-hover border border-border-color rounded-xl text-sm text-text-muted focus:outline-none cursor-not-allowed">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-bold text-text-main mb-2">Cantidad</label>
+              <div class="relative">
+                <lucide-icon name="hash" [size]="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"></lucide-icon>
+                <input type="number" formControlName="cantidad" class="w-full pl-9 pr-4 py-2 bg-bg-color border border-border-color rounded-xl text-sm focus:outline-none focus:border-brand-blue transition-colors">
+              </div>
+            </div>
+          </div>
+          
+          <div class="p-4 bg-brand-light rounded-xl border border-brand-blue/20 flex justify-between items-center mt-6">
+            <span class="font-bold text-brand-blue">Total Venta</span>
+            <span class="text-2xl font-bold font-outfit text-brand-dark">
+              ${{ (ventaForm.get('precioUnitario')?.value || 0) * (ventaForm.get('cantidad')?.value || 0) | number:'1.2-2' }}
+            </span>
+          </div>
+
+          <div class="flex justify-end pt-4">
+            <button type="submit" [disabled]="ventaForm.invalid || isSavingVenta()" class="px-6 py-3 rounded-xl font-bold bg-brand-blue text-white hover:bg-brand-dark transition-all disabled:opacity-50 flex items-center gap-2 shadow-sm shadow-brand-blue/30">
+              <span *ngIf="isSavingVenta()" class="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></span>
+              <lucide-icon *ngIf="!isSavingVenta()" name="shopping-cart" [size]="18"></lucide-icon>
+              Confirmar Venta
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+
+
+  </div>
+</div>

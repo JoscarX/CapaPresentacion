@@ -1,0 +1,32 @@
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="logo">
+      <span class="material-symbols-outlined">library_books</span>
+      <h2>SIGEBI</h2>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <ng-container *ngFor="let item of menuItems">
+      <a 
+        *ngIf="!item.adminOnly || isAdministrador"
+        [routerLink]="item.route" 
+        routerLinkActive="active" 
+        class="nav-item"
+      >
+        <span class="material-symbols-outlined icon">{{ item.icon }}</span>
+        <span class="label">{{ item.label }}</span>
+      </a>
+    </ng-container>
+  </nav>
+
+  <div class="sidebar-footer" *ngIf="currentUser$ | async as user">
+    <div class="user-info">
+      <div class="avatar">{{ user.nombre?.charAt(0) || 'U' }}</div>
+      <div class="details">
+        <span class="name">{{ user.nombre }}</span>
+        <span class="role">{{ user.rol }}</span>
+      </div>
+    </div>
+  </div>
+</aside>

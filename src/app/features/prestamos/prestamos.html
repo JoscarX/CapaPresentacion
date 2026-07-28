@@ -1,0 +1,90 @@
+<div class="prestamos-page">
+  <div class="page-header">
+    <div>
+      <h1>Préstamos</h1>
+      <p>Gestión de salidas y devoluciones de recursos bibliográficos.</p>
+    </div>
+    <button class="btn-primary" (click)="toggleForm()">
+      <span class="material-symbols-outlined" style="vertical-align: middle; margin-right: 4px;">swap_horiz</span>
+      {{ showForm() ? 'Cancelar' : 'Nuevo Préstamo' }}
+    </button>
+  </div>
+
+  <!-- Formulario de Nuevo Préstamo -->
+  <div class="card form-card" *ngIf="showForm()" style="margin-bottom: 24px;">
+    <h2>Registrar Préstamo</h2>
+    <form [formGroup]="prestamoForm" (ngSubmit)="registrarPrestamo()">
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; margin-bottom: 24px;">
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <label style="font-weight: 500; font-size: 14px;">Libro</label>
+          <select class="input-control" formControlName="libroId">
+            <option value="">Seleccione un libro...</option>
+            <option *ngFor="let libro of libros()" [value]="libro.id">{{ libro.nombre }}</option>
+          </select>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <label style="font-weight: 500; font-size: 14px;">Visitante</label>
+          <select class="input-control" formControlName="visitanteId">
+            <option value="">Seleccione un visitante...</option>
+            <option *ngFor="let v of visitantes()" [value]="v.id">{{ v.nombreCompleto }}</option>
+          </select>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <label style="font-weight: 500; font-size: 14px;">Días de Préstamo</label>
+          <input type="number" class="input-control" formControlName="diasPrestamo">
+        </div>
+      </div>
+      <div style="display: flex; justify-content: flex-end;">
+        <button type="submit" class="btn-primary" [disabled]="prestamoForm.invalid">Registrar Préstamo</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Lista de Préstamos -->
+  <div class="card p-0">
+    <div class="table-container" *ngIf="!isLoading()">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Libro</th>
+            <th>Visitante</th>
+            <th>Fecha Préstamo</th>
+            <th>Devolución Esperada</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let p of prestamos()">
+            <td>#{{ p.id }}</td>
+            <td style="font-weight: 500;">{{ p.libro?.nombre || 'Libro ' + p.libroId }}</td>
+            <td>{{ p.visitante?.nombreCompleto || 'Visitante ' + p.visitanteId }}</td>
+            <td>{{ p.fechaPrestamo | date:'shortDate' }}</td>
+            <td>{{ p.fechaDevolucionEsperada | date:'shortDate' }}</td>
+            <td>
+              <span class="badge" [class.badge-success]="p.estado === 'Devuelto'" [class.badge-warning]="p.estado === 'Activo'" [class.badge-danger]="p.estado === 'Vencido'">
+                {{ p.estado }}
+              </span>
+            </td>
+            <td>
+              <button *ngIf="p.estado !== 'Devuelto'" class="btn-primary" style="padding: 6px 12px; font-size: 12px;" (click)="devolverLibro(p.id)">
+                Devolver
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="prestamos().length === 0">
+            <td colspan="7" style="text-align: center; padding: 32px; color: var(--text-muted);">
+              No hay préstamos registrados.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    
+    <div *ngIf="isLoading()" class="loading-state" style="padding: 40px; text-align: center;">
+      <span class="spinner-dark"></span>
+      <p style="color: var(--text-muted); margin-top: 12px;">Cargando préstamos...</p>
+    </div>
+  </div>
+</div>

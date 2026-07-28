@@ -1,0 +1,19 @@
+<header class="header">
+  <div class="spacer"></div>
+  
+  <div class="actions">
+    <div class="user-profile flex items-center gap-3">
+      <div class="flex flex-col text-right">
+        <span class="font-bold text-sm text-text-main">Ana Rodríguez</span>
+        <span class="text-xs text-text-muted">Bibliotecaria</span>
+      </div>
+      <div class="avatar w-10 h-10 rounded-full bg-brand-light flex items-center justify-center border-2 border-white shadow-sm">
+        <span class="material-symbols-outlined text-brand-blue">person</span>
+      </div>
+    </div>
+
+    <button class="action-btn logout-btn" (click)="logout()" title="Cerrar sesión">
+      <span class="material-symbols-outlined">logout</span>
+    </button>
+  </div>
+</header>

@@ -1,0 +1,111 @@
+<div class="page-container">
+  <div class="page-header">
+    <div class="header-content">
+      <div class="title-group">
+        <lucide-icon name="clipboard-list" [size]="28" class="text-brand-blue"></lucide-icon>
+        <div>
+          <h1 class="text-3xl font-bold font-outfit text-text-main tracking-tight">Auditoría del Sistema</h1>
+          <p class="text-text-muted mt-1">Registro completo y trazabilidad de todos los eventos operativos de SIGEBI.</p>
+        </div>
+      </div>
+      
+      <div class="header-actions">
+        <div class="relative flex items-center">
+          <lucide-icon name="search" [size]="18" class="absolute left-3 text-text-muted pointer-events-none"></lucide-icon>
+          <input 
+            type="text" 
+            placeholder="Buscar por tabla, acción, usuario..." 
+            [ngModel]="searchTerm()"
+            (input)="onSearchChange($event)"
+            class="w-80 pl-10 pr-4 py-2 bg-surface-color border border-border-color rounded-xl text-sm focus:outline-none focus:border-brand-blue transition-colors shadow-sm"
+          >
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="card p-0">
+      
+      <!-- Loading State -->
+      <div class="p-12 flex flex-col items-center justify-center text-text-muted" *ngIf="isLoading()">
+        <lucide-icon name="clipboard-list" [size]="48" class="mb-4 opacity-50 animate-pulse"></lucide-icon>
+        <p>Cargando registros de auditoría...</p>
+      </div>
+
+      <!-- Data Table -->
+      <div class="table-responsive" *ngIf="!isLoading()">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Fecha y Hora</th>
+              <th>Módulo (Tabla)</th>
+              <th>Acción</th>
+              <th>Usuario Autor</th>
+              <th>Detalles (Antes / Después)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of paginatedEventos()">
+              <td>
+                <span class="font-medium text-text-main">{{ item.fecha | date:'medium' }}</span>
+              </td>
+              <td>
+                <span class="badge badge-outline">{{ item.tabla }}</span>
+              </td>
+              <td>
+                <span class="badge" 
+                  [class.badge-primary]="item.accion === 'CREAR'"
+                  [class.badge-warning]="item.accion === 'ACTUALIZAR'"
+                  [class.badge-danger]="item.accion === 'ELIMINAR'"
+                  [class.badge-info]="item.accion === 'SISTEMA' || item.accion === 'ESTADO'">
+                  {{ item.accion }}
+                </span>
+              </td>
+              <td>
+                <div class="flex items-center gap-2">
+                  <div class="w-6 h-6 rounded-full bg-surface-hover flex items-center justify-center text-xs font-bold text-text-muted">
+                    {{ item.nombreUsuario ? item.nombreUsuario.charAt(0) : 'S' }}
+                  </div>
+                  <span class="text-sm">{{ item.nombreUsuario || 'Sistema Automático' }}</span>
+                </div>
+              </td>
+              <td>
+                <div class="text-xs text-text-muted max-w-xs overflow-hidden text-ellipsis whitespace-nowrap" [title]="'Antes: ' + (item.datosAntes || 'N/A') + '\nDespués: ' + (item.datosDespues || 'N/A')">
+                  <ng-container *ngIf="item.datosAntes || item.datosDespues">
+                    <span *ngIf="item.datosAntes" class="text-danger-color line-through mr-2">Valores Anteriores</span>
+                    <span *ngIf="item.datosDespues" class="text-success-color">Nuevos Valores</span>
+                  </ng-container>
+                  <span *ngIf="!item.datosAntes && !item.datosDespues">Sin detalles registrados</span>
+                </div>
+              </td>
+            </tr>
+            
+            <tr *ngIf="filteredEventos().length === 0">
+              <td colspan="5" class="text-center py-12 text-text-muted">
+                No se encontraron registros de auditoría que coincidan con la búsqueda.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination-container" *ngIf="!isLoading() && filteredEventos().length > 0">
+        <div class="pagination-info">
+          Mostrando {{ (currentPage() - 1) * pageSize + 1 }} a {{ Math.min(currentPage() * pageSize, filteredEventos().length) }} de {{ filteredEventos().length }} registros
+        </div>
+        <div class="pagination-controls">
+          <button class="btn-icon" [disabled]="currentPage() === 1" (click)="prevPage()">
+            <lucide-icon name="chevron-left" [size]="20"></lucide-icon>
+          </button>
+          <span class="page-number">Página {{ currentPage() }} de {{ totalPages() }}</span>
+          <button class="btn-icon" [disabled]="currentPage() === totalPages()" (click)="nextPage()">
+            <lucide-icon name="chevron-right" [size]="20"></lucide-icon>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

@@ -1,0 +1,77 @@
+.ventas-page {
+  .header-section {
+    margin-bottom: 32px;
+    
+    h1 {
+      font-size: 28px;
+      margin-bottom: 4px;
+    }
+    
+    p {
+      color: var(--text-muted);
+      font-size: 15px;
+    }
+  }
+
+  .tabs {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+    border-bottom: 2px solid var(--border-color);
+    padding-bottom: 12px;
+
+    .tab-btn {
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 15px;
+      font-weight: 500;
+      padding: 8px 16px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+
+      &:hover {
+        background: var(--surface-hover);
+        color: var(--text-main);
+      }
+
+      &.active {
+        background: var(--primary-light);
+        color: var(--primary-color);
+      }
+    }
+  }
+
+  .tab-content {
+    h2 {
+      font-size: 20px;
+      margin-bottom: 24px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 32px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+
+      label {
+        font-size: 14px;
+        font-weight: 500;
+      }
+    }
+
+    .form-actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+  }
+}

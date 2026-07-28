@@ -1,0 +1,41 @@
+.visitantes-page {
+  .card.p-0 {
+    padding: 0;
+    overflow: hidden;
+  }
+  
+  .avatar-small {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: var(--primary-light);
+    color: var(--primary-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  
+  .action-icon-btn {
+    background: transparent;
+    color: var(--text-muted);
+    padding: 6px;
+    border-radius: 6px;
+    margin-right: 4px;
+    
+    &:hover {
+      background: var(--primary-light);
+      color: var(--primary-color);
+    }
+    
+    &.delete:hover {
+      background: #ffe3e3;
+      color: var(--danger-color);
+    }
+    
+    .material-symbols-outlined {
+      font-size: 20px;
+    }
+  }
+}

@@ -1,0 +1,110 @@
+<div class="libros-page">
+  <div class="page-header">
+    <div>
+      <h1>Catálogo de Libros</h1>
+      <p>Gestión del inventario y existencias.</p>
+    </div>
+    <button class="btn-primary" (click)="abrirModal()">
+      <span class="material-symbols-outlined" style="vertical-align: middle; margin-right: 4px;">add</span>
+      Nuevo Libro
+    </button>
+  </div>
+
+  <div class="card p-0">
+    <div class="table-container" *ngIf="!isLoading()">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Título</th>
+            <th>Autor</th>
+            <th>ISBN</th>
+            <th>Editorial</th>
+            <th>Año</th>
+            <th>Stock Total</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let libro of libros()">
+            <td>#{{ libro.id }}</td>
+            <td style="font-weight: 500;">{{ libro.nombre }}</td>
+            <td>{{ libro.autor?.nombre }}</td>
+            <td>{{ libro.isbn }}</td>
+            <td>{{ libro.editorial?.nombre }}</td>
+            <td>{{ libro.paginas }}</td>
+            <td>
+              <span class="badge" [class.badge-success]="libro.cantidadDisponible > 0" [class.badge-danger]="libro.cantidadDisponible === 0">
+                {{ libro.cantidadDisponible }} und.
+              </span>
+            </td>
+            <td>
+              <button class="action-icon-btn"><span class="material-symbols-outlined">edit</span></button>
+              <button class="action-icon-btn delete" (click)="eliminarLibro(libro.id)"><span class="material-symbols-outlined">delete</span></button>
+            </td>
+          </tr>
+          <tr *ngIf="libros().length === 0">
+            <td colspan="8" style="text-align: center; padding: 32px; color: var(--text-muted);">
+              No hay libros registrados en el catálogo.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    
+    <div *ngIf="isLoading()" class="loading-state" style="padding: 40px; text-align: center;">
+      <span class="spinner-dark"></span>
+      <p style="color: var(--text-muted); margin-top: 12px;">Cargando catálogo...</p>
+    </div>
+  </div>
+
+  <!-- Modal Nuevo Libro -->
+  <div class="modal-overlay" *ngIf="showModal()">
+    <div class="modal-content">
+      <h2>Registrar Nuevo Libro</h2>
+      <form [formGroup]="libroForm" (ngSubmit)="guardarLibro()">
+        <div class="form-group">
+          <label>Nombre del Libro</label>
+          <input type="text" class="input-control" formControlName="nombre" placeholder="Ej. Don Quijote">
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          <div class="form-group">
+            <label>Autor ID</label>
+            <input type="number" class="input-control" formControlName="autorId">
+          </div>
+          <div class="form-group">
+            <label>Editorial ID</label>
+            <input type="number" class="input-control" formControlName="editorialId">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Sinopsis</label>
+          <input type="text" class="input-control" formControlName="sinopsis">
+        </div>
+        <div class="form-group">
+          <label>ISBN</label>
+          <input type="text" class="input-control" formControlName="isbn" placeholder="Ej. 978-3-16-148410-0">
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
+          <div class="form-group">
+            <label>Páginas</label>
+            <input type="number" class="input-control" formControlName="paginas">
+          </div>
+          <div class="form-group">
+            <label>Cantidad</label>
+            <input type="number" class="input-control" formControlName="cantidadInicial">
+          </div>
+          <div class="form-group">
+            <label>Precio</label>
+            <input type="number" class="input-control" formControlName="precio">
+          </div>
+        </div>
+        
+        <div class="modal-actions">
+          <button type="button" class="btn-primary" style="background: var(--surface-hover); color: var(--text-main);" (click)="cerrarModal()">Cancelar</button>
+          <button type="submit" class="btn-primary" [disabled]="libroForm.invalid">Guardar Libro</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

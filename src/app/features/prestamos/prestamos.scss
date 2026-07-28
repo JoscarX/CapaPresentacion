@@ -1,0 +1,15 @@
+.prestamos-page {
+  .card.p-0 {
+    padding: 0;
+    overflow: hidden;
+  }
+  
+  .form-card {
+    h2 {
+      font-size: 20px;
+      margin-bottom: 24px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-color);
+    }
+  }
+}

@@ -1,0 +1,125 @@
+.login-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background-color: var(--bg-color);
+  background-image: radial-gradient(circle at top right, var(--primary-light), transparent 40%),
+                    radial-gradient(circle at bottom left, #ffe3e3, transparent 40%);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 40px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  
+  .brand {
+    text-align: center;
+    margin-bottom: 32px;
+    
+    .logo-icon {
+      font-size: 48px;
+      color: var(--primary-color);
+      font-variation-settings: 'FILL' 1;
+      margin-bottom: 8px;
+    }
+    
+    h1 {
+      margin-bottom: 4px;
+      font-size: 28px;
+      color: var(--primary-color);
+    }
+    
+    p {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+  }
+
+  .form-content {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    
+    label {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-main);
+    }
+    
+    .input-wrapper {
+      position: relative;
+      
+      .input-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-muted);
+        font-size: 20px;
+      }
+      
+      .with-icon {
+        padding-left: 40px;
+      }
+      
+      .input-control.invalid {
+        border-color: var(--danger-color);
+        box-shadow: 0 0 0 3px rgba(250, 82, 82, 0.1);
+      }
+    }
+  }
+
+  .btn-block {
+    width: 100%;
+    margin-top: 8px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .alert {
+    padding: 12px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    
+    .material-symbols-outlined {
+      font-size: 20px;
+    }
+    
+    &.alert-error {
+      background-color: #fff0f0;
+      color: var(--danger-color);
+      border: 1px solid #ffe3e3;
+    }
+  }
+}
+
+// Spinner Animation
+.spinner {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-radius: 50%;
+  border-top-color: #fff;
+  animation: spin 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
