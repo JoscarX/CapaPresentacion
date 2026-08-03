@@ -1,0 +1,65 @@
+<div class="p-6 max-w-7xl mx-auto">
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h2 class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-indigo-500">
+        Gestión de Solicitudes
+      </h2>
+      <p class="text-slate-400">Aprueba o rechaza préstamos y compras.</p>
+    </div>
+  </div>
+
+  <div *ngIf="consoleMessages.length > 0" class="mb-6 bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+    <h3 class="text-sm font-semibold text-slate-700 mb-2">Simulación de Notificaciones (Consola)</h3>
+    <ul class="space-y-1">
+      <li *ngFor="let msg of consoleMessages" class="text-xs text-emerald-600 font-medium">
+        > {{ msg }}
+      </li>
+    </ul>
+  </div>
+
+  <div *ngIf="loading" class="flex justify-center p-12">
+    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+  </div>
+
+  <div *ngIf="!loading && solicitudes.length === 0" class="text-center p-12 bg-white rounded-2xl border border-slate-200 shadow-sm">
+    <div class="text-slate-500 mb-2">No hay solicitudes pendientes.</div>
+  </div>
+
+  <div *ngIf="!loading && solicitudes.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div *ngFor="let sol of solicitudes" class="bg-white rounded-2xl p-5 border border-slate-200 hover:border-blue-200 hover:shadow-md transition-all duration-300 shadow-sm group">
+      
+      <div class="flex justify-between items-start mb-4">
+        <div>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+            [ngClass]="sol.tipo === 'Prestamo' ? 'bg-blue-500/10 text-blue-400' : 'bg-emerald-500/10 text-emerald-400'">
+            {{ sol.tipo }}
+          </span>
+        </div>
+        <div class="text-xs text-slate-400">{{ sol.fechaCreacion | date:'short' }}</div>
+      </div>
+
+      <h3 class="text-lg font-bold text-slate-800 mb-1 line-clamp-1" [title]="sol.libroTitulo">{{ sol.libroTitulo }}</h3>
+      <p class="text-sm text-slate-500 mb-4">Por: {{ sol.visitanteNombre }}</p>
+
+      <div class="flex items-center justify-between text-sm mb-6 pb-4 border-b border-slate-100">
+        <span class="text-slate-600">
+          <i class="fas fa-calendar-alt mr-2 text-slate-400"></i>
+          {{ sol.diasSolicitados ? sol.diasSolicitados + ' días' : 'N/A' }}
+        </span>
+        <span class="font-bold text-emerald-600">
+          RD$ {{ sol.montoCalculado }}
+        </span>
+      </div>
+
+      <div class="flex gap-3">
+        <button (click)="rechazar(sol)" class="flex-1 px-4 py-2 bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 rounded-xl transition-all duration-300 font-medium text-sm border border-transparent hover:border-red-200">
+          Rechazar
+        </button>
+        <button (click)="aprobar(sol)" class="flex-1 px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 text-white rounded-xl transition-all duration-300 font-medium text-sm shadow-md shadow-blue-500/20">
+          Aprobar
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>

@@ -26,8 +26,8 @@ import { VisitanteService } from '../../core/services/visitante.service';
             </div>
             <div class="flex items-center gap-3 w-full sm:w-auto">
               <div class="relative flex items-center flex-1 sm:w-64">
-                <lucide-icon name="search" [size]="16" class="absolute left-3 text-text-muted pointer-events-none"></lucide-icon>
-                <input type="text" placeholder="Buscar visitante..." class="w-full pl-9 pr-4 py-2 bg-surface-color border border-border-color rounded-xl text-sm focus:outline-none focus:border-brand-blue transition-colors shadow-sm">
+                <lucide-icon name="search" [size]="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"></lucide-icon>
+                <input type="text" placeholder="Buscar visitante..." (input)="onSearch($event)" class="w-full pl-9 pr-4 py-2 bg-surface-color border border-border-color rounded-xl text-sm focus:outline-none focus:border-brand-blue transition-colors shadow-sm">
               </div>
               <button (click)="abrirModalCrear()" class="flex-shrink-0 px-4 py-2 bg-danger-color hover:bg-danger-color/90 text-white rounded-xl text-sm font-bold flex items-center gap-2 shadow-sm transition-colors">
                 <lucide-icon name="plus" [size]="16"></lucide-icon> <span class="hidden sm:inline">Nueva Sanción</span>
@@ -72,13 +72,10 @@ import { VisitanteService } from '../../core/services/visitante.service';
                   <div class="flex items-center gap-3">
                     <div class="w-12 h-12 rounded-full bg-bg-color flex items-center justify-center border border-border-color font-bold text-lg"
                          [ngClass]="sancion.estado === 'Activa' ? 'text-danger-color border-danger-color/20' : 'text-text-muted'">
-                      {{ (sancion.visitante?.nombreCompleto?.charAt(0) || '?').toUpperCase() }}
+                      {{ (sancion.nombreVisitante?.charAt(0) || '?').toUpperCase() }}
                     </div>
                     <div>
-                      <h3 class="font-bold text-text-main leading-tight">{{ sancion.visitante?.nombreCompleto || 'Visitante #' + sancion.visitanteId }}</h3>
-                      <p class="text-xs text-text-muted flex items-center gap-1 mt-0.5">
-                        <lucide-icon name="user" [size]="12"></lucide-icon> {{ sancion.visitante?.cedula || 'Sin cédula' }}
-                      </p>
+                      <h3 class="font-bold text-text-main leading-tight">{{ sancion.nombreVisitante || 'Visitante Desconocido' }}</h3>
                     </div>
                   </div>
                   <span class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full border"
@@ -138,7 +135,7 @@ import { VisitanteService } from '../../core/services/visitante.service';
     </div>
 
     <!-- Modal Acción (Resolver/Cancelar) -->
-    <div *ngIf="sancionSeleccionada" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 animate-fade-in p-4">
+    <div *ngIf="sancionSeleccionada" class="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 animate-fade-in p-4">
       <div class="bg-surface-color w-full max-w-md rounded-2xl shadow-2xl border border-border-color overflow-hidden transform transition-all scale-100">
         
         <div class="p-6 border-b border-border-color flex justify-between items-center">
@@ -178,7 +175,7 @@ import { VisitanteService } from '../../core/services/visitante.service';
     </div>
 
     <!-- Modal Crear Sanción Manual -->
-    <div *ngIf="isModalCrearOpen" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 animate-fade-in p-4">
+    <div *ngIf="isModalCrearOpen" class="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 animate-fade-in p-4">
       <div class="bg-surface-color w-full max-w-lg rounded-2xl shadow-2xl border border-border-color overflow-hidden transform transition-all scale-100">
         
         <div class="p-6 border-b border-border-color flex justify-between items-center bg-danger-color/5">
@@ -319,6 +316,19 @@ export class SancionesComponent implements OnInit {
     this.filtradas = this.todas.filter(s => s.estado === this.activeTab);
   }
 
+  onSearch(event: any) {
+    const term = event.target.value.toLowerCase();
+    if (!term) {
+      this.aplicarFiltro();
+      return;
+    }
+    this.filtradas = this.todas.filter(s => 
+      s.estado === this.activeTab &&
+      (s.nombreVisitante?.toLowerCase().includes(term) || 
+       s.motivo?.toLowerCase().includes(term))
+    );
+  }
+
   abrirModalResolver(sancion: any) {
     this.accionTipo = 'Resolver';
     this.sancionSeleccionada = sancion;
@@ -376,10 +386,16 @@ export class SancionesComponent implements OnInit {
     
     // We omit "dias" as the backend calculates it by rules or sets default.
     // If needed, we could add a days input, but the user requested simplicity.
+    const now = new Date();
+    const future = new Date();
+    future.setDate(now.getDate() + 7); // Default 7 days sanction for manual sanctions
+
     const data = {
       visitanteId: val.visitanteId,
       tipo: val.tipo,
-      motivo: val.motivo
+      motivo: val.motivo,
+      fechaInicio: now.toISOString(),
+      fechaFin: future.toISOString()
     };
 
     this.penalizacionService.crear(data).subscribe({

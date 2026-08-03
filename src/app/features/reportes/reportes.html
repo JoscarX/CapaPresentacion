@@ -1,128 +1,847 @@
-<div class="h-[calc(100vh-8rem)] flex flex-col gap-6">
-  
-  <!-- Header & Tabs -->
-  <div class="bg-surface-color rounded-2xl border border-border-color shadow-sm overflow-hidden flex-shrink-0">
-    <div class="pt-6 px-6 bg-surface-color">
-      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
-        <div>
-          <h2 class="text-2xl font-outfit font-bold text-text-main flex items-center gap-2">
-            <lucide-icon name="pie-chart" class="text-brand-cyan" [size]="28"></lucide-icon>
-            Reportes Inteligentes
-          </h2>
-          <p class="text-sm text-text-muted mt-1">Vista general del estado de inventario y préstamos críticos.</p>
-        </div>
+<div class="reportes-container">
+  <header class="reportes-header">
+    <div class="header-content">
+      <div class="header-titles">
+        <h1>Centro de Reportes Inteligentes</h1>
+        <p>Consultas detalladas, filtros avanzados y exportación de datos operativos.</p>
       </div>
-      
-      <div class="flex gap-2 border-b border-border-color mt-4">
-        <button (click)="activeTab.set('inventario')" 
-                [ngClass]="activeTab() === 'inventario' ? 'border-brand-cyan text-brand-cyan' : 'border-transparent text-text-muted hover:text-text-main'" 
-                class="px-4 py-3 border-b-2 font-medium text-sm transition-colors flex items-center gap-2">
-          <lucide-icon name="package" [size]="16"></lucide-icon> Estado de Inventario
-        </button>
-        <button (click)="activeTab.set('vencidos')" 
-                [ngClass]="activeTab() === 'vencidos' ? 'border-danger-color text-danger-color' : 'border-transparent text-text-muted hover:text-text-main'" 
-                class="px-4 py-3 border-b-2 font-medium text-sm transition-colors flex items-center gap-2">
-          <lucide-icon name="alert-triangle" [size]="16"></lucide-icon> Préstamos en Mora
-        </button>
-      </div>
+    </div>
+  </header>
+
+  <div class="tabs-wrapper">
+    <div class="tabs">
+      <button 
+        [class.active]="activeTab() === 'inventario'" 
+        (click)="setTab('inventario')">
+        <lucide-icon [img]="Icons.Package" [size]="20"></lucide-icon>
+        Inventario
+      </button>
+      <button 
+        [class.active]="activeTab() === 'prestamos'" 
+        (click)="setTab('prestamos')">
+        <lucide-icon [img]="Icons.Activity" [size]="20"></lucide-icon>
+        Préstamos
+      </button>
+      <button 
+        [class.active]="activeTab() === 'solicitudes'" 
+        (click)="setTab('solicitudes')">
+        <lucide-icon [img]="Icons.HelpCircle" [size]="20"></lucide-icon>
+        Solicitudes
+      </button>
+      <button 
+        [class.active]="activeTab() === 'ventas'" 
+        (click)="setTab('ventas')">
+        <lucide-icon [img]="Icons.DollarSign" [size]="20"></lucide-icon>
+        Ventas
+      </button>
+      <button 
+        [class.active]="activeTab() === 'sanciones'" 
+        (click)="setTab('sanciones')">
+        <lucide-icon [img]="Icons.XOctagon" [size]="20"></lucide-icon>
+        Sanciones
+      </button>
+      <button 
+        [class.active]="activeTab() === 'usuarios'" 
+        (click)="setTab('usuarios')">
+        <lucide-icon [img]="Icons.User" [size]="20"></lucide-icon>
+        Usuarios
+      </button>
+      <button 
+        [class.active]="activeTab() === 'actividad'" 
+        (click)="setTab('actividad')">
+        <lucide-icon [img]="Icons.Layers" [size]="20"></lucide-icon>
+        Actividad
+      </button>
     </div>
   </div>
 
-  <!-- Content -->
-  <div class="flex-1 overflow-y-auto">
-    <ng-container *ngIf="!isLoading(); else loading">
-      
-      <!-- Inventario Tab -->
-      <div *ngIf="activeTab() === 'inventario'" class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        
-        <div class="bg-surface-color rounded-2xl border border-border-color shadow-sm p-6 relative overflow-hidden">
-          <div class="absolute -right-6 -top-6 w-32 h-32 bg-success-color opacity-5 rounded-full pointer-events-none"></div>
-          <div class="flex items-center gap-4 mb-4">
-            <div class="p-3 bg-success-color/10 rounded-xl">
-              <lucide-icon name="check-circle" class="text-success-color" [size]="24"></lucide-icon>
-            </div>
-            <h3 class="text-sm font-bold text-text-muted uppercase tracking-wider">Libros Disponibles</h3>
-          </div>
-          <p class="text-4xl font-outfit font-black text-text-main">{{ inventario()?.totalDisponible || inventario()?.TotalDisponible || 0 }}</p>
-        </div>
-
-        <div class="bg-surface-color rounded-2xl border border-border-color shadow-sm p-6 relative overflow-hidden">
-          <div class="absolute -right-6 -top-6 w-32 h-32 bg-warning-color opacity-5 rounded-full pointer-events-none"></div>
-          <div class="flex items-center gap-4 mb-4">
-            <div class="p-3 bg-warning-color/10 rounded-xl">
-              <lucide-icon name="clock" class="text-warning-color" [size]="24"></lucide-icon>
-            </div>
-            <h3 class="text-sm font-bold text-text-muted uppercase tracking-wider">En Préstamo</h3>
-          </div>
-          <p class="text-4xl font-outfit font-black text-text-main">{{ inventario()?.totalPrestado || inventario()?.TotalPrestado || 0 }}</p>
-        </div>
-
-        <div class="bg-surface-color rounded-2xl border border-border-color shadow-sm p-6 relative overflow-hidden">
-          <div class="absolute -right-6 -top-6 w-32 h-32 bg-danger-color opacity-5 rounded-full pointer-events-none"></div>
-          <div class="flex items-center gap-4 mb-4">
-            <div class="p-3 bg-danger-color/10 rounded-xl">
-              <lucide-icon name="alert-triangle" class="text-danger-color" [size]="24"></lucide-icon>
-            </div>
-            <h3 class="text-sm font-bold text-text-muted uppercase tracking-wider">Fuera de Servicio</h3>
-          </div>
-          <p class="text-4xl font-outfit font-black text-text-main">{{ inventario()?.totalFueraDeServicio || inventario()?.TotalFueraDeServicio || 0 }}</p>
-        </div>
-
-      </div>
-
-      <!-- Vencidos Tab -->
-      <div *ngIf="activeTab() === 'vencidos'" class="bg-surface-color rounded-2xl border border-border-color shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm whitespace-nowrap">
-            <thead class="bg-danger-color/5 border-b border-border-color text-text-muted">
-              <tr>
-                <th class="px-6 py-4 font-semibold uppercase tracking-wider text-xs text-danger-color">ID</th>
-                <th class="px-6 py-4 font-semibold uppercase tracking-wider text-xs">Libro Prestado</th>
-                <th class="px-6 py-4 font-semibold uppercase tracking-wider text-xs">Visitante</th>
-                <th class="px-6 py-4 font-semibold uppercase tracking-wider text-xs">F. Préstamo</th>
-                <th class="px-6 py-4 font-semibold uppercase tracking-wider text-xs">F. Límite</th>
-                <th class="px-6 py-4 font-semibold uppercase tracking-wider text-xs text-right">Estado</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-border-color text-text-main">
-              <tr *ngFor="let item of prestamosVencidos()" class="hover:bg-surface-hover transition-colors group">
-                <td class="px-6 py-4 text-text-muted">#{{ item.id }}</td>
-                <td class="px-6 py-4 font-bold text-text-main">{{ item.libro?.nombre || '?' }}</td>
-                <td class="px-6 py-4">
-                  <div class="flex items-center gap-2">
-                    <lucide-icon name="user" [size]="14" class="text-text-muted"></lucide-icon>
-                    <span class="font-medium">{{ item.visitante?.nombreCompleto || '?' }}</span>
-                    <span class="text-xs text-text-muted">({{ item.visitante?.cedula || '?' }})</span>
-                  </div>
-                </td>
-                <td class="px-6 py-4 text-text-muted">{{ item.fechaPrestamo | date:'shortDate' }}</td>
-                <td class="px-6 py-4 font-bold text-danger-color">{{ item.fechaDevolucionEsperada | date:'shortDate' }}</td>
-                <td class="px-6 py-4 text-right">
-                  <span class="px-3 py-1 bg-danger-color/10 text-danger-color border border-danger-color/20 text-xs font-bold rounded-full">
-                    Vencido
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          
-          <div *ngIf="prestamosVencidos().length === 0" class="p-16 text-center flex flex-col items-center justify-center">
-            <div class="w-20 h-20 bg-success-color/10 text-success-color rounded-full flex items-center justify-center mb-4 border border-success-color/20">
-              <lucide-icon name="check-circle" [size]="32"></lucide-icon>
-            </div>
-            <h3 class="text-lg font-bold text-text-main mb-1">¡Excelente! Sin mora.</h3>
-            <p class="text-text-muted">Todos los préstamos activos están dentro del plazo.</p>
-          </div>
-        </div>
-      </div>
-      
-    </ng-container>
-    
-    <ng-template #loading>
-      <div class="flex flex-col items-center justify-center h-64 text-brand-blue">
-        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-blue mb-4"></div>
-        <p class="text-sm text-text-muted font-medium">Generando reporte analítico...</p>
-      </div>
-    </ng-template>
+  <!-- LOADER -->
+  <div class="loading-state" *ngIf="isLoading()">
+    <div class="spinner"></div>
+    <p>Generando reporte...</p>
   </div>
+
+  <!-- ERROR -->
+  <div class="error-alert" *ngIf="error()">
+    <lucide-icon [img]="Icons.AlertTriangle" [size]="24"></lucide-icon>
+    <div class="alert-content">
+      <h4>Ocurrió un error</h4>
+      <p>{{ error() }}</p>
+    </div>
+  </div>
+
+  <!-- ══════════════ TAB INVENTARIO ══════════════ -->
+  <ng-container *ngIf="!isLoading() && activeTab() === 'inventario' && inventarioData() as inventario">
+    
+    <!-- Filtros Inventario -->
+    <div class="filters-panel">
+      <div class="filter-header">
+        <lucide-icon [img]="Icons.Filter" [size]="18"></lucide-icon>
+        <h3>Filtros de Inventario</h3>
+      </div>
+      <div class="filters-grid">
+        <div class="filter-group">
+          <label>Título / Obra</label>
+          <input type="text" [ngModel]="filtroInventario().titulo" (ngModelChange)="filtroInventario.update(f => ({...f, titulo: $event}))" placeholder="Buscar título...">
+        </div>
+        <div class="filter-group checkbox-group">
+          <label>
+            <input type="checkbox" [ngModel]="filtroInventario().soloAgotados" (ngModelChange)="filtroInventario.update(f => ({...f, soloAgotados: $event}))">
+            Obras Agotadas (0 disp.)
+          </label>
+        </div>
+        <div class="filter-group checkbox-group">
+          <label>
+            <input type="checkbox" [ngModel]="filtroInventario().fueraDeServicio" (ngModelChange)="filtroInventario.update(f => ({...f, fueraDeServicio: $event}))">
+            Fuera de Servicio (Baja/Mantenimiento)
+          </label>
+        </div>
+        <div class="filter-actions">
+          <button class="btn-primary" (click)="aplicarFiltro()">Aplicar Filtros</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Métricas Resumen -->
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <span class="metric-label">Obras / Ediciones</span>
+        <span class="metric-value">{{ inventario.metricas.totalObras }} / {{ inventario.metricas.totalEdiciones }}</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Total Ejemplares</span>
+        <span class="metric-value">{{ inventario.metricas.totalEjemplares }}</span>
+      </div>
+      <div class="metric-card success">
+        <span class="metric-label">Disponibles</span>
+        <span class="metric-value">{{ inventario.metricas.disponibles }}</span>
+      </div>
+      <div class="metric-card warning">
+        <span class="metric-label">En Préstamo</span>
+        <span class="metric-value">{{ inventario.metricas.prestados }}</span>
+      </div>
+      <div class="metric-card danger">
+        <span class="metric-label">No Disponibles</span>
+        <span class="metric-value">{{ inventario.metricas.mantenimiento + inventario.metricas.extraviados + inventario.metricas.baja }}</span>
+      </div>
+    </div>
+
+    <!-- Toolbar: Agrupación y Exportación -->
+    <div class="table-toolbar">
+      <div class="view-toggles">
+        <button [class.active]="filtroInventario().vistaAgrupada === 'edicion'" (click)="toggleVistaInventario('edicion')">
+          <lucide-icon [img]="Icons.LayoutList" [size]="16"></lucide-icon> Por Edición
+        </button>
+        <button [class.active]="filtroInventario().vistaAgrupada === 'obra'" (click)="toggleVistaInventario('obra')">
+          <lucide-icon [img]="Icons.Layers" [size]="16"></lucide-icon> Agrupado por Obra
+        </button>
+      </div>
+      
+      <div class="export-actions">
+        <button class="btn-export excel" (click)="exportar('excel')">
+          <lucide-icon [img]="Icons.FileSpreadsheet" [size]="16"></lucide-icon> Exportar Excel
+        </button>
+        <button class="btn-export pdf" (click)="exportar('pdf')">
+          <lucide-icon [img]="Icons.FileText" [size]="16"></lucide-icon> Exportar PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabla de Resultados -->
+    <div class="table-container">
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>Título</th>
+            <th>Autor</th>
+            <th>Editorial / ISBN</th>
+            <th class="text-center">Total</th>
+            <th class="text-center text-success">Disp.</th>
+            <th class="text-center text-warning">Prest.</th>
+            <th class="text-center text-danger">Otros</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of inventario.datos.items">
+            <td class="fw-bold">{{ item.titulo }}</td>
+            <td>{{ item.autor }}</td>
+            <td>
+              <div class="text-sm">{{ item.editorial }}</div>
+              <div class="text-xs text-muted" *ngIf="item.isbn">ISBN: {{ item.isbn }}</div>
+            </td>
+            <td class="text-center fw-bold">{{ item.totalEjemplares }}</td>
+            <td class="text-center text-success fw-bold">{{ item.disponibles }}</td>
+            <td class="text-center text-warning">{{ item.prestados }}</td>
+            <td class="text-center text-danger">
+              {{ item.mantenimiento + item.extraviados + item.baja }}
+            </td>
+            <td>
+              <span class="badge" 
+                    [class.badge-success]="item.estadoGeneral === 'Disponible'"
+                    [class.badge-warning]="item.estadoGeneral === 'Crítico'"
+                    [class.badge-danger]="item.estadoGeneral === 'Agotado'">
+                {{ item.estadoGeneral }}
+              </span>
+            </td>
+          </tr>
+          <tr *ngIf="inventario.datos.items.length === 0">
+            <td colspan="8" class="text-center p-4 text-muted">No se encontraron resultados.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Paginación -->
+    <div class="pagination-footer" *ngIf="inventario.datos.totalPaginas > 1">
+      <div class="page-info">
+        Mostrando página {{ inventario.datos.pagina }} de {{ inventario.datos.totalPaginas }} ({{ inventario.datos.totalRegistros }} registros)
+      </div>
+      <div class="page-controls">
+        <button class="btn-icon" [disabled]="inventario.datos.pagina === 1" (click)="cambiarPagina(-1)">
+          <lucide-icon [img]="Icons.ChevronLeft" [size]="16"></lucide-icon> Anterior
+        </button>
+        <button class="btn-icon" [disabled]="inventario.datos.pagina === inventario.datos.totalPaginas" (click)="cambiarPagina(1)">
+          Siguiente <lucide-icon [img]="Icons.ChevronRight" [size]="16"></lucide-icon>
+        </button>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- ══════════════ TAB PRÉSTAMOS ══════════════ -->
+  <ng-container *ngIf="!isLoading() && activeTab() === 'prestamos' && prestamosData() as prestamos">
+    
+    <!-- Filtros Préstamos -->
+    <div class="filters-panel">
+      <div class="filter-header">
+        <lucide-icon [img]="Icons.Filter" [size]="18"></lucide-icon>
+        <h3>Filtros de Préstamos</h3>
+      </div>
+      <div class="filters-grid">
+        <div class="filter-group">
+          <label>Estado</label>
+          <select [ngModel]="filtroPrestamos().estado" (ngModelChange)="filtroPrestamos.update(f => ({...f, estado: $event}))">
+            <option value="">Todos los estados</option>
+            <option value="activo">Activos</option>
+            <option value="mora">En Mora</option>
+            <option value="devuelto">Devueltos</option>
+          </select>
+        </div>
+        <div class="filter-actions align-bottom">
+          <button class="btn-primary" (click)="aplicarFiltro()">Aplicar Filtros</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Métricas Resumen -->
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <span class="metric-label">Préstamos Históricos</span>
+        <span class="metric-value">{{ prestamos.metricas.totalDelPeriodo }}</span>
+      </div>
+      <div class="metric-card warning">
+        <span class="metric-label">Préstamos Activos</span>
+        <span class="metric-value">{{ prestamos.metricas.activos }}</span>
+      </div>
+      <div class="metric-card danger">
+        <span class="metric-label">En Mora</span>
+        <span class="metric-value">{{ prestamos.metricas.enMora }}</span>
+      </div>
+      <div class="metric-card success">
+        <span class="metric-label">Promedio Duración (Días)</span>
+        <span class="metric-value">{{ prestamos.metricas.promedioDuracionDias }}</span>
+      </div>
+    </div>
+
+    <!-- Toolbar: Exportación -->
+    <div class="table-toolbar justify-end">
+      <div class="export-actions">
+        <button class="btn-export excel" (click)="exportar('excel')">
+          <lucide-icon [img]="Icons.FileSpreadsheet" [size]="16"></lucide-icon> Exportar Excel
+        </button>
+        <button class="btn-export pdf" (click)="exportar('pdf')">
+          <lucide-icon [img]="Icons.FileText" [size]="16"></lucide-icon> Exportar PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabla de Resultados -->
+    <div class="table-container">
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>Usuario</th>
+            <th>Libro</th>
+            <th>Fecha Préstamo</th>
+            <th>Fecha Entrega</th>
+            <th>Retraso</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of prestamos.datos.items">
+            <td class="fw-bold">{{ item.usuario }}</td>
+            <td>
+              <div>{{ item.libro }}</div>
+              <div class="text-xs text-muted">Ej: {{ item.ejemplar }}</div>
+            </td>
+            <td>{{ item.fechaPrestamo | date:'shortDate' }}</td>
+            <td>{{ item.fechaEsperada | date:'shortDate' }}</td>
+            <td>
+              <span class="text-danger fw-bold" *ngIf="item.diasRetraso > 0">{{ item.diasRetraso }} días</span>
+              <span class="text-success" *ngIf="item.diasRetraso <= 0">-</span>
+            </td>
+            <td>
+              <span class="badge" 
+                    [class.badge-success]="item.estado === 'Devuelto'"
+                    [class.badge-primary]="item.estado === 'Activo' && item.diasRetraso === 0"
+                    [class.badge-danger]="item.estado === 'Activo' && item.diasRetraso > 0"
+                    [class.badge-warning]="item.estado === 'Vencido'">
+                {{ item.estado === 'Activo' && item.diasRetraso > 0 ? 'En Mora' : item.estado }}
+              </span>
+            </td>
+          </tr>
+          <tr *ngIf="prestamos.datos.items.length === 0">
+            <td colspan="6" class="text-center p-4 text-muted">No se encontraron resultados.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Paginación -->
+    <div class="pagination-footer" *ngIf="prestamos.datos.totalPaginas > 1">
+      <div class="page-info">
+        Mostrando página {{ prestamos.datos.pagina }} de {{ prestamos.datos.totalPaginas }}
+      </div>
+      <div class="page-controls">
+        <button class="btn-icon" [disabled]="prestamos.datos.pagina === 1" (click)="cambiarPagina(-1)">
+          <lucide-icon [img]="Icons.ChevronLeft" [size]="16"></lucide-icon> Anterior
+        </button>
+        <button class="btn-icon" [disabled]="prestamos.datos.pagina === prestamos.datos.totalPaginas" (click)="cambiarPagina(1)">
+          Siguiente <lucide-icon [img]="Icons.ChevronRight" [size]="16"></lucide-icon>
+        </button>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- ══════════════ TAB SANCIONES ══════════════ -->
+  <ng-container *ngIf="!isLoading() && activeTab() === 'sanciones' && sancionesData() as sanciones">
+    <!-- Filtros -->
+    <div class="filters-panel">
+      <div class="filter-header">
+        <lucide-icon [img]="Icons.Filter" [size]="18"></lucide-icon>
+        <h3>Filtros de Sanciones</h3>
+      </div>
+      <div class="filters-grid">
+        <div class="filter-group">
+          <label>Estado</label>
+          <select [ngModel]="filtroSanciones().estado" (ngModelChange)="filtroSanciones.update(f => ({...f, estado: $event}))">
+            <option value="">Todos</option>
+            <option value="Activa">Activa</option>
+            <option value="Resuelta">Resuelta</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="pagination-controls" *ngIf="sanciones.datos.totalPaginas > 1">
+      <button class="btn-icon" [disabled]="sanciones.datos.pagina === 1" (click)="cambiarPagina(-1)">
+        <lucide-icon [img]="Icons.ChevronLeft" [size]="18"></lucide-icon>
+      </button>
+      <span class="page-info">Página {{ sanciones.datos.pagina }} de {{ sanciones.datos.totalPaginas }}</span>
+      <button class="btn-icon" [disabled]="sanciones.datos.pagina === sanciones.datos.totalPaginas" (click)="cambiarPagina(1)">
+        <lucide-icon [img]="Icons.ChevronRight" [size]="18"></lucide-icon>
+      </button>
+    </div>
+  </ng-container>
+
+  <!-- ══════════════ TAB USUARIOS ══════════════ -->
+  <ng-container *ngIf="!isLoading() && activeTab() === 'usuarios' && usuariosData() as usuarios">
+    <div class="filters-panel">
+      <div class="filter-header">
+        <lucide-icon [img]="Icons.Filter" [size]="18"></lucide-icon>
+        <h3>Filtros de Usuarios</h3>
+      </div>
+      <div class="filters-grid">
+        <div class="filter-group">
+          <label>Nombre</label>
+          <input type="text" placeholder="Buscar..." [value]="filtroUsuarios().nombre || ''" (input)="aplicarFiltroUsuarios('nombre', $event)" />
+        </div>
+        <div class="filter-group">
+          <label>Tipo</label>
+          <select [value]="filtroUsuarios().tipo || ''" (change)="aplicarFiltroUsuarios('tipo', $event)">
+            <option value="">Todos</option>
+            <option value="Estudiante">Estudiante</option>
+            <option value="Docente">Docente</option>
+            <option value="Externo">Externo</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Metricas -->
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <span class="metric-label">Total</span>
+        <span class="metric-value">{{ usuarios.metricas.totalUsuarios }}</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Estudiantes</span>
+        <span class="metric-value">{{ usuarios.metricas.estudiantes }}</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Docentes</span>
+        <span class="metric-value">{{ usuarios.metricas.profesores }}</span>
+      </div>
+      <div class="metric-card danger">
+        <span class="metric-label">Con Sanciones</span>
+        <span class="metric-value">{{ usuarios.metricas.conPenalizacionesActivas }}</span>
+      </div>
+    </div>
+
+    <!-- Toolbar: Exportación -->
+    <div class="table-toolbar justify-end">
+      <div class="export-actions">
+        <button class="btn-export excel" (click)="exportar('excel')">
+          <lucide-icon [img]="Icons.FileSpreadsheet" [size]="16"></lucide-icon> Exportar Excel
+        </button>
+        <button class="btn-export pdf" (click)="exportar('pdf')">
+          <lucide-icon [img]="Icons.FileText" [size]="16"></lucide-icon> Exportar PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabla -->
+    <div class="table-container">
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>Nombre Completo</th>
+            <th>Cédula</th>
+            <th>Tipo</th>
+            <th>Préstamos</th>
+            <th>Ventas</th>
+            <th>Penalizado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of usuarios.datos.items">
+            <td class="fw-bold">{{ item.nombreCompleto }}</td>
+            <td>{{ item.cedula }}</td>
+            <td>
+              <span class="badge"
+                    [class.badge-primary]="item.tipo === 'Estudiante'"
+                    [class.badge-secondary]="item.tipo === 'Docente'">
+                {{ item.tipo }}
+              </span>
+            </td>
+            <td>{{ item.totalPrestamos }}</td>
+            <td>{{ item.totalVentas }}</td>
+            <td>
+              <span class="badge badge-danger" *ngIf="item.tienePenalizacionesActivas">Sí</span>
+              <span class="badge badge-success" *ngIf="!item.tienePenalizacionesActivas">No</span>
+            </td>
+          </tr>
+          <tr *ngIf="usuarios.datos.items.length === 0">
+            <td colspan="6" class="text-center p-4 text-muted">No se encontraron resultados.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination-controls" *ngIf="usuarios.datos.totalPaginas > 1">
+      <button class="btn-icon" [disabled]="usuarios.datos.pagina === 1" (click)="cambiarPagina(-1)">
+        <lucide-icon [img]="Icons.ChevronLeft" [size]="18"></lucide-icon>
+      </button>
+      <span class="page-info">Página {{ usuarios.datos.pagina }} de {{ usuarios.datos.totalPaginas }}</span>
+      <button class="btn-icon" [disabled]="usuarios.datos.pagina === usuarios.datos.totalPaginas" (click)="cambiarPagina(1)">
+        <lucide-icon [img]="Icons.ChevronRight" [size]="18"></lucide-icon>
+      </button>
+    </div>
+  </ng-container>
+
+  <!-- ══════════════ TAB ACTIVIDAD ══════════════ -->
+  <ng-container *ngIf="!isLoading() && activeTab() === 'actividad' && actividadData() as actividad">
+    <div class="filters-panel">
+      <div class="filter-header">
+        <lucide-icon [img]="Icons.Filter" [size]="18"></lucide-icon>
+        <h3>Filtros de Actividad</h3>
+      </div>
+      <div class="filters-grid">
+        <div class="filter-group">
+          <label>Fecha Inicio</label>
+          <input type="date" [value]="filtroActividad().fechaInicio || ''" (change)="aplicarFiltroActividad('fechaInicio', $event)" />
+        </div>
+        <div class="filter-group">
+          <label>Fecha Fin</label>
+          <input type="date" [value]="filtroActividad().fechaFin || ''" (change)="aplicarFiltroActividad('fechaFin', $event)" />
+        </div>
+        <div class="filter-group">
+          <label>Tipo Movimiento</label>
+          <select [value]="filtroActividad().tipoMovimiento || ''" (change)="aplicarFiltroActividad('tipoMovimiento', $event)">
+            <option value="">Todos</option>
+            <option value="Entrada">Entrada (Inventario)</option>
+            <option value="Baja">Baja (Inventario)</option>
+            <option value="Préstamo">Préstamo</option>
+            <option value="Devolución">Devolución</option>
+            <option value="Venta">Venta</option>
+            <option value="Visita">Visita (Usuarios)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Metricas -->
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <span class="metric-label">Movimientos</span>
+        <span class="metric-value">{{ actividad.metricas.totalMovimientos }}</span>
+      </div>
+      <div class="metric-card success">
+        <span class="metric-label">Ingresos / Visitas</span>
+        <span class="metric-value">{{ actividad.metricas.entradas }}</span>
+      </div>
+      <div class="metric-card primary">
+        <span class="metric-label">Devoluciones</span>
+        <span class="metric-value">{{ actividad.metricas.devoluciones }}</span>
+      </div>
+      <div class="metric-card warning">
+        <span class="metric-label">Salidas (Préstamos/Ventas/Bajas)</span>
+        <span class="metric-value">{{ actividad.metricas.salidas }}</span>
+      </div>
+    </div>
+
+    <!-- Toolbar: Exportación -->
+    <div class="table-toolbar justify-end">
+      <div class="export-actions">
+        <button class="btn-export excel" (click)="exportar('excel')">
+          <lucide-icon [img]="Icons.FileSpreadsheet" [size]="16"></lucide-icon> Exportar Excel
+        </button>
+        <button class="btn-export pdf" (click)="exportar('pdf')">
+          <lucide-icon [img]="Icons.FileText" [size]="16"></lucide-icon> Exportar PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabla -->
+    <div class="table-container">
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Tipo</th>
+            <th>Descripción</th>
+            <th>Usuario</th>
+            <th>Origen</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of actividad.datos.items">
+            <td class="text-sm fw-bold">{{ item.fecha | date:'short' }}</td>
+            <td>
+              <span class="badge"
+                    [class.badge-success]="item.tipoMovimiento === 'Devolución' || item.tipoMovimiento === 'Entrada' || item.tipoMovimiento === 'Visita'"
+                    [class.badge-primary]="item.tipoMovimiento === 'Préstamo' || item.tipoMovimiento === 'Venta'"
+                    [class.badge-danger]="item.tipoMovimiento === 'Baja'">
+                {{ item.tipoMovimiento }}
+              </span>
+            </td>
+            <td>{{ item.descripcion }}</td>
+            <td class="fw-bold">{{ item.usuario }}</td>
+            <td class="text-muted text-sm">{{ item.origen }}</td>
+          </tr>
+          <tr *ngIf="actividad.datos.items.length === 0">
+            <td colspan="5" class="text-center p-4 text-muted">No se encontraron movimientos.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination-controls" *ngIf="actividad.datos.totalPaginas > 1">
+      <button class="btn-icon" [disabled]="actividad.datos.pagina === 1" (click)="cambiarPagina(-1)">
+        <lucide-icon [img]="Icons.ChevronLeft" [size]="18"></lucide-icon>
+      </button>
+      <span class="page-info">Página {{ actividad.datos.pagina }} de {{ actividad.datos.totalPaginas }}</span>
+      <button class="btn-icon" [disabled]="actividad.datos.pagina === actividad.datos.totalPaginas" (click)="cambiarPagina(1)">
+        <lucide-icon [img]="Icons.ChevronRight" [size]="18"></lucide-icon>
+      </button>
+    </div>
+  </ng-container>
+
+  <!-- ══════════════ TAB SOLICITUDES ══════════════ -->
+  <ng-container *ngIf="!isLoading() && activeTab() === 'solicitudes' && solicitudesData() as solicitudes">
+    <!-- Filtros -->
+    <div class="filters-panel">
+      <div class="filter-header">
+        <lucide-icon [img]="Icons.Filter" [size]="18"></lucide-icon>
+        <h3>Filtros de Solicitudes</h3>
+      </div>
+      <div class="filters-grid">
+        <div class="filter-group">
+          <label>Estado</label>
+          <select [ngModel]="filtroSolicitudes().estado" (ngModelChange)="filtroSolicitudes.update(f => ({...f, estado: $event}))">
+            <option value="">Todos</option>
+            <option value="Pendiente">Pendiente</option>
+            <option value="Aprobada">Aprobada</option>
+            <option value="Rechazada">Rechazada</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Usuario</label>
+          <input type="text" [ngModel]="filtroSolicitudes().usuario" (ngModelChange)="filtroSolicitudes.update(f => ({...f, usuario: $event}))" placeholder="Nombre...">
+        </div>
+        <div class="filter-actions align-bottom">
+          <button class="btn-primary" (click)="aplicarFiltro()">Aplicar Filtros</button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Metricas -->
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <span class="metric-label">Total Solicitudes</span>
+        <span class="metric-value">{{ solicitudes.metricas.totalSolicitudes }}</span>
+      </div>
+      <div class="metric-card warning">
+        <span class="metric-label">Pendientes</span>
+        <span class="metric-value">{{ solicitudes.metricas.pendientes }}</span>
+      </div>
+      <div class="metric-card success">
+        <span class="metric-label">Aprobadas</span>
+        <span class="metric-value">{{ solicitudes.metricas.aprobadas }}</span>
+      </div>
+    </div>
+
+    <!-- Toolbar: Exportación -->
+    <div class="table-toolbar justify-end">
+      <div class="export-actions">
+        <button class="btn-export excel" (click)="exportar('excel')">
+          <lucide-icon [img]="Icons.FileSpreadsheet" [size]="16"></lucide-icon> Exportar Excel
+        </button>
+        <button class="btn-export pdf" (click)="exportar('pdf')">
+          <lucide-icon [img]="Icons.FileText" [size]="16"></lucide-icon> Exportar PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabla -->
+    <div class="table-container">
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>Usuario</th>
+            <th>Libro</th>
+            <th>Fecha Solicitud</th>
+            <th>Respuesta</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of solicitudes.datos.items">
+            <td>{{ item.usuario }}</td>
+            <td>{{ item.libro }}</td>
+            <td>{{ item.fechaSolicitud | date:'shortDate' }}</td>
+            <td>{{ (item.fechaRespuesta | date:'shortDate') || '-' }}</td>
+            <td>
+              <span class="badge" 
+                    [class.badge-success]="item.estado === 'Aprobada'"
+                    [class.badge-warning]="item.estado === 'Pendiente'"
+                    [class.badge-danger]="item.estado === 'Rechazada'">
+                {{ item.estado }}
+              </span>
+            </td>
+          </tr>
+          <tr *ngIf="solicitudes.datos.items.length === 0">
+            <td colspan="5" class="text-center p-4 text-muted">No se encontraron resultados.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    
+    <!-- Paginación -->
+    <div class="pagination-footer" *ngIf="solicitudes.datos.totalPaginas > 1">
+      <div class="page-controls">
+        <button [disabled]="solicitudes.datos.pagina === 1" (click)="cambiarPagina(-1)">Anterior</button>
+        <button [disabled]="solicitudes.datos.pagina === solicitudes.datos.totalPaginas" (click)="cambiarPagina(1)">Siguiente</button>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- ══════════════ TAB VENTAS ══════════════ -->
+  <ng-container *ngIf="!isLoading() && activeTab() === 'ventas' && ventasData() as ventas">
+    <!-- Filtros -->
+    <div class="filters-panel">
+      <div class="filter-header">
+        <lucide-icon [img]="Icons.Filter" [size]="18"></lucide-icon>
+        <h3>Filtros de Ventas</h3>
+      </div>
+      <div class="filters-grid">
+        <div class="filter-group">
+          <label>Usuario</label>
+          <input type="text" [ngModel]="filtroVentas().usuario" (ngModelChange)="filtroVentas.update(f => ({...f, usuario: $event}))" placeholder="Nombre...">
+        </div>
+        <div class="filter-actions align-bottom">
+          <button class="btn-primary" (click)="aplicarFiltro()">Aplicar Filtros</button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Metricas -->
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <span class="metric-label">Total Ventas</span>
+        <span class="metric-value">{{ ventas.metricas.totalVentas }}</span>
+      </div>
+      <div class="metric-card success">
+        <span class="metric-label">Ingresos Totales</span>
+        <span class="metric-value">${{ ventas.metricas.ingresosTotales | number:'1.2-2' }}</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Ejemplares Vendidos</span>
+        <span class="metric-value">{{ ventas.metricas.ejemplaresVendidos }}</span>
+      </div>
+    </div>
+
+    <!-- Toolbar: Exportación -->
+    <div class="table-toolbar justify-end">
+      <div class="export-actions">
+        <button class="btn-export excel" (click)="exportar('excel')">
+          <lucide-icon [img]="Icons.FileSpreadsheet" [size]="16"></lucide-icon> Exportar Excel
+        </button>
+        <button class="btn-export pdf" (click)="exportar('pdf')">
+          <lucide-icon [img]="Icons.FileText" [size]="16"></lucide-icon> Exportar PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabla -->
+    <div class="table-container">
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>Usuario</th>
+            <th>Libros</th>
+            <th>Cant.</th>
+            <th>Fecha</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of ventas.datos.items">
+            <td class="fw-bold">{{ item.usuario }}</td>
+            <td class="text-sm">{{ item.librosVendidos }}</td>
+            <td class="text-center">{{ item.cantidadLibros }}</td>
+            <td>{{ item.fechaVenta | date:'short' }}</td>
+            <td class="fw-bold text-success">${{ item.total | number:'1.2-2' }}</td>
+          </tr>
+          <tr *ngIf="ventas.datos.items.length === 0">
+            <td colspan="5" class="text-center p-4 text-muted">No se encontraron resultados.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    
+    <!-- Paginación -->
+    <div class="pagination-footer" *ngIf="ventas.datos.totalPaginas > 1">
+      <div class="page-controls">
+        <button [disabled]="ventas.datos.pagina === 1" (click)="cambiarPagina(-1)">Anterior</button>
+        <button [disabled]="ventas.datos.pagina === ventas.datos.totalPaginas" (click)="cambiarPagina(1)">Siguiente</button>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- ══════════════ TAB SANCIONES ══════════════ -->
+  <ng-container *ngIf="!isLoading() && activeTab() === 'sanciones' && sancionesData() as sanciones">
+    <!-- Filtros -->
+    <div class="filters-panel">
+      <div class="filter-header">
+        <lucide-icon [img]="Icons.Filter" [size]="18"></lucide-icon>
+        <h3>Filtros de Sanciones</h3>
+      </div>
+      <div class="filters-grid">
+        <div class="filter-group">
+          <label>Estado</label>
+          <select [ngModel]="filtroSanciones().estado" (ngModelChange)="filtroSanciones.update(f => ({...f, estado: $event}))">
+            <option value="">Todos</option>
+            <option value="Activa">Activa</option>
+            <option value="Resuelta">Resuelta</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Usuario</label>
+          <input type="text" [ngModel]="filtroSanciones().usuario" (ngModelChange)="filtroSanciones.update(f => ({...f, usuario: $event}))" placeholder="Nombre...">
+        </div>
+        <div class="filter-actions align-bottom">
+          <button class="btn-primary" (click)="aplicarFiltro()">Aplicar Filtros</button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Metricas -->
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <span class="metric-label">Total</span>
+        <span class="metric-value">{{ sanciones.metricas.totalSanciones }}</span>
+      </div>
+      <div class="metric-card danger">
+        <span class="metric-label">Activas</span>
+        <span class="metric-value">{{ sanciones.metricas.activas }}</span>
+      </div>
+      <div class="metric-card success">
+        <span class="metric-label">Resueltas</span>
+        <span class="metric-value">{{ sanciones.metricas.resueltas }}</span>
+      </div>
+    </div>
+
+    <!-- Toolbar: Exportación -->
+    <div class="table-toolbar justify-end">
+      <div class="export-actions">
+        <button class="btn-export excel" (click)="exportar('excel')">
+          <lucide-icon [img]="Icons.FileSpreadsheet" [size]="16"></lucide-icon> Exportar Excel
+        </button>
+        <button class="btn-export pdf" (click)="exportar('pdf')">
+          <lucide-icon [img]="Icons.FileText" [size]="16"></lucide-icon> Exportar PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabla -->
+    <div class="table-container">
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>Usuario</th>
+            <th>Motivo</th>
+            <th>Vigencia</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of sanciones.datos.items">
+            <td class="fw-bold">{{ item.usuario }}</td>
+            <td>{{ item.motivo }}</td>
+            <td class="text-sm">{{ item.fechaInicio | date:'shortDate' }} - {{ item.fechaFin | date:'shortDate' }}</td>
+            <td>
+              <span class="badge" 
+                    [class.badge-danger]="item.estado === 'Activa'"
+                    [class.badge-success]="item.estado === 'Resuelta'">
+                {{ item.estado }}
+              </span>
+            </td>
+          </tr>
+          <tr *ngIf="sanciones.datos.items.length === 0">
+            <td colspan="4" class="text-center p-4 text-muted">No se encontraron resultados.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    
+    <!-- Paginación -->
+    <div class="pagination-footer" *ngIf="sanciones.datos.totalPaginas > 1">
+      <div class="page-controls">
+        <button [disabled]="sanciones.datos.pagina === 1" (click)="cambiarPagina(-1)">Anterior</button>
+        <button [disabled]="sanciones.datos.pagina === sanciones.datos.totalPaginas" (click)="cambiarPagina(1)">Siguiente</button>
+      </div>
+    </div>
+  </ng-container>
 </div>

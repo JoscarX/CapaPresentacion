@@ -32,10 +32,14 @@ export class AuthService {
           if (typeof localStorage !== 'undefined') {
             localStorage.setItem(this.tokenKey, response.data.token);
           }
-          this.currentUserSubject.next(response.data.usuario);
+          this.checkToken();
         }
       })
     );
+  }
+
+  register(nombre: string, cedula: string, password: string): Observable<any> {
+    return this.api.post<any>('/auth/register', { nombre, cedula, password });
   }
 
   logout(): void {
@@ -54,6 +58,10 @@ export class AuthService {
     return !!this.getToken();
   }
 
+  getCurrentUser(): any {
+    return this.currentUserSubject.value;
+  }
+
   private checkToken() {
     if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
     const token = this.getToken();
@@ -64,7 +72,7 @@ export class AuthService {
           id: payload.sub,
           nombre: payload.name,
           cedula: payload.nameid,
-          rol: payload.role
+          rol: payload.role || payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role']
         });
       } catch (e) {
         this.logout();

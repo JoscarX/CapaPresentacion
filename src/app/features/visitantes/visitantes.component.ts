@@ -77,7 +77,7 @@ import { VisitanteService } from '../../core/services/visitante.service';
                 </td>
                 <td class="px-6 py-4">
                   <span class="badge bg-brand-light text-brand-blue border-brand-blue/20">
-                    {{ v.tipo }}
+                    {{ v.tipo === 1 ? 'Estudiante' : (v.tipo === 2 ? 'Docente' : (v.tipo === 3 ? 'Externo' : v.tipo)) }}
                   </span>
                 </td>
                 <td class="px-6 py-4">
@@ -111,7 +111,7 @@ import { VisitanteService } from '../../core/services/visitante.service';
 
     <!-- Modal Formulario -->
     <div *ngIf="mostrarModal" class="fixed inset-0 z-50 flex items-center justify-center">
-      <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" (click)="cerrarModal()"></div>
+      <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" (click)="cerrarModal()"></div>
       <div class="bg-surface-color w-full max-w-lg rounded-2xl shadow-xl z-10 border border-border-color overflow-hidden flex flex-col max-h-[90vh]">
         
         <div class="flex items-center justify-between p-5 border-b border-border-color bg-bg-color">

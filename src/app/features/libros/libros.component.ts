@@ -1,9 +1,14 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, FormsModule } from '@angular/forms';
 import { LucideAngularModule, Search, Plus, Filter, BookOpen, Layers, X } from 'lucide-angular';
-import { LibroService, LibroResponseDto, PaginatedList } from '../../core/services/libro.service';
+import { LibroService, LibroResponseDto, LibroCatalogoLectorDto, PaginatedList } from '../../core/services/libro.service';
+import { AuthService } from '../../core/services/auth.service';
+import { SolicitudService } from '../../core/services/solicitud.service';
 import { NgSelectModule } from '@ng-select/ng-select';
+import { Subject } from 'rxjs';
+import { debounceTime, distinctUntilChanged, switchMap, catchError } from 'rxjs/operators';
+import { of, firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-libros',
@@ -19,7 +24,7 @@ import { NgSelectModule } from '@ng-select/ng-select';
           <p class="text-text-muted mt-1">Gestión del inventario y ejemplares de la biblioteca.</p>
         </div>
         
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-3" *ngIf="(authService.currentUser$ | async)?.rol !== 'Lector'">
           <button (click)="abrirModal()" class="flex items-center gap-2 bg-brand-blue hover:bg-brand-dark text-white px-5 py-2.5 rounded-xl transition-all font-medium text-sm shadow-sm shadow-brand-blue/30">
             <lucide-icon name="plus" [size]="18"></lucide-icon>
             Nuevo Libro
@@ -62,6 +67,9 @@ import { NgSelectModule } from '@ng-select/ng-select';
                 <span *ngIf="libro.cantidadDisponible === 0" class="badge badge-danger shadow-sm backdrop-blur-md bg-white/90 dark:bg-black/50">
                   Agotado
                 </span>
+                <span *ngIf="libro.cantidadEdiciones > 1" class="badge badge-info shadow-sm backdrop-blur-md bg-white/90 dark:bg-black/50 bg-blue-100 text-blue-800 text-xs px-2 py-0.5 rounded-full font-semibold">
+                  {{ libro.cantidadEdiciones }} Ediciones
+                </span>
               </div>
             </div>
 
@@ -73,28 +81,48 @@ import { NgSelectModule } from '@ng-select/ng-select';
                 </span>
               </div>
               <h3 class="font-outfit font-bold text-lg text-text-main leading-tight mb-1 line-clamp-2 group-hover:text-brand-blue transition-colors">
-                {{ libro.nombre }}
+                {{ libro.nombre || libro.titulo }}
               </h3>
-              <p class="text-sm text-text-muted mb-4">{{ libro.autor?.nombre }}</p>
+              <p class="text-sm text-text-muted mb-4">
+                <span *ngIf="libro.tieneMultiplesAutores">Varios autores</span>
+                <span *ngIf="!libro.tieneMultiplesAutores">{{ (libro.autores && libro.autores.length > 0) ? libro.autores[0] : libro.autor?.nombre }}</span>
+              </p>
               
               <div class="mt-auto pt-4 border-t border-border-color flex items-center justify-between">
                 <div class="flex flex-col gap-1">
-                  <div class="flex items-center text-xs text-text-muted gap-1.5 font-medium" title="ISBN">
+                  <div *ngIf="libro.isbn || (!libro.tieneMultiplesEdiciones && (authService.currentUser$ | async)?.rol === 'Lector')" class="flex items-center text-xs text-text-muted gap-1.5 font-medium" title="ISBN">
                     <lucide-icon name="book-open" [size]="14"></lucide-icon>
                     {{ libro.isbn || 'N/A' }}
                   </div>
-                  <div class="flex items-center text-xs text-text-muted gap-1.5 font-medium" title="Páginas">
+                  <div *ngIf="libro.paginas" class="flex items-center text-xs text-text-muted gap-1.5 font-medium" title="Páginas">
                     <lucide-icon name="layers" [size]="14"></lucide-icon>
                     {{ libro.paginas }} p.
                   </div>
+                  <div *ngIf="libro.precioMaximo !== undefined" class="flex items-center text-xs text-brand-blue gap-1.5 font-bold" title="Precio">
+                    RD$ {{ !libro.tieneMultiplesPrecios ? libro.precioMinimo : ('Desde ' + libro.precioMinimo) }}
+                  </div>
+                  <div *ngIf="libro.precio !== undefined && libro.precioMaximo === undefined" class="flex items-center text-xs text-brand-blue gap-1.5 font-bold" title="Precio">
+                    RD$ {{ libro.precio }}
+                  </div>
                 </div>
                 
-                <div class="flex gap-2">
-                  <button (click)="editarLibro(libro)" class="p-1.5 text-text-muted hover:text-brand-blue bg-surface-hover rounded-lg transition-colors" title="Editar">
-                    <lucide-icon name="edit" [size]="16"></lucide-icon>
+                <div class="flex flex-wrap gap-2" *ngIf="(authService.currentUser$ | async)?.rol !== 'Lector'">
+                  <button (click)="gestionarEdiciones(libro)" class="px-3 py-1.5 bg-blue-500/10 hover:bg-blue-500/20 text-blue-500 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1" title="Gestionar Ediciones">
+                    <lucide-icon name="layers" [size]="14"></lucide-icon>
+                    Ediciones
                   </button>
-                  <button (click)="eliminarLibro(libro.id)" class="p-1.5 text-text-muted hover:text-danger-color bg-surface-hover rounded-lg transition-colors" title="Eliminar">
-                    <lucide-icon name="trash-2" [size]="16"></lucide-icon>
+                  <button (click)="nuevaEdicion(libro)" class="px-3 py-1.5 bg-brand-blue/10 hover:bg-brand-blue/20 text-brand-blue rounded-lg text-xs font-semibold transition-colors flex items-center gap-1" title="Agregar Nueva Edición">
+                    <lucide-icon name="plus" [size]="14"></lucide-icon>
+                    Nueva Edición
+                  </button>
+                </div>
+                
+                <div class="flex gap-2" *ngIf="(authService.currentUser$ | async)?.rol === 'Lector'">
+                  <button (click)="solicitar(libro, 1)" [disabled]="libro.cantidadDisponible === 0" class="px-3 py-1.5 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                    Préstamo
+                  </button>
+                  <button (click)="solicitar(libro, 2)" [disabled]="libro.cantidadDisponible === 0" class="px-3 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                    Comprar
                   </button>
                 </div>
               </div>
@@ -108,7 +136,7 @@ import { NgSelectModule } from '@ng-select/ng-select';
             </div>
             <h3 class="text-xl font-outfit font-bold text-text-main mb-2">No hay libros registrados</h3>
             <p class="text-text-muted max-w-md">Comienza agregando el primer libro al catálogo para iniciar la gestión del inventario.</p>
-            <button (click)="abrirModal()" class="mt-6 flex items-center gap-2 bg-brand-blue hover:bg-brand-dark text-white px-6 py-3 rounded-xl transition-all font-medium shadow-sm shadow-brand-blue/30">
+            <button *ngIf="(authService.currentUser$ | async)?.rol !== 'Lector'" (click)="abrirModal()" class="mt-6 flex items-center gap-2 bg-brand-blue hover:bg-brand-dark text-white px-6 py-3 rounded-xl transition-all font-medium shadow-sm shadow-brand-blue/30">
               <lucide-icon name="plus" [size]="18"></lucide-icon>
               Registrar Libro
             </button>
@@ -134,7 +162,7 @@ import { NgSelectModule } from '@ng-select/ng-select';
 
     <!-- Modal Formulario -->
     <div *ngIf="mostrarModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" (click)="cerrarModal()"></div>
+      <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" (click)="cerrarModal()"></div>
       <div class="bg-surface-color w-full max-w-2xl rounded-2xl shadow-xl z-10 border border-border-color overflow-hidden flex flex-col max-h-[90vh]">
         
         <div class="flex items-center justify-between p-5 border-b border-border-color bg-bg-color">
@@ -176,7 +204,8 @@ import { NgSelectModule } from '@ng-select/ng-select';
             </div>
             <div>
               <label class="block text-sm font-medium text-text-main mb-1">ISBN</label>
-              <input type="text" formControlName="isbn" class="w-full bg-bg-color border border-border-color rounded-xl px-4 py-2 text-text-main focus:outline-none focus:border-brand-blue focus:ring-1 focus:ring-brand-blue" placeholder="Ej. 978-3-16-148410-0">
+              <input type="text" formControlName="isbn" 
+                     class="w-full bg-bg-color border border-border-color rounded-xl px-4 py-2 text-text-main focus:outline-none focus:border-brand-blue focus:ring-1 focus:ring-brand-blue" placeholder="Ej. 978-3-16-148410-0">
             </div>
           </div>
 
@@ -190,8 +219,10 @@ import { NgSelectModule } from '@ng-select/ng-select';
               <input type="number" formControlName="precio" class="w-full bg-bg-color border border-border-color rounded-xl px-4 py-2 text-text-main focus:outline-none focus:border-brand-blue focus:ring-1 focus:ring-brand-blue">
             </div>
             <div>
-              <label class="block text-sm font-medium text-text-main mb-1" title="Se crearán estos ejemplares">Ejemplares a Inicializar</label>
-              <input type="number" formControlName="cantidadInicial" class="w-full bg-bg-color border border-border-color rounded-xl px-4 py-2 text-text-main focus:outline-none focus:border-brand-blue focus:ring-1 focus:ring-brand-blue">
+              <label class="block text-sm font-medium text-text-main mb-1" [title]="libroIdEditando ? 'Para modificar el stock, utiliza la opción Agregar Existencias.' : 'Se crearán estos ejemplares'">
+                {{ libroIdEditando ? 'Disponibles (Solo Lectura)' : 'Ejemplares a Inicializar' }}
+              </label>
+              <input type="number" formControlName="cantidadInicial" [readonly]="libroIdEditando !== null" [class.opacity-60]="libroIdEditando !== null" class="w-full bg-bg-color border border-border-color rounded-xl px-4 py-2 text-text-main focus:outline-none focus:border-brand-blue focus:ring-1 focus:ring-brand-blue disabled:opacity-50">
             </div>
           </div>
 
@@ -223,17 +254,128 @@ import { NgSelectModule } from '@ng-select/ng-select';
         </form>
       </div>
     </div>
+
+    <!-- Modal Selector de Ediciones -->
+    <div *ngIf="mostrarModalEdiciones" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" (click)="cerrarModalEdiciones()"></div>
+      <div class="bg-surface-color w-full max-w-3xl rounded-2xl shadow-xl z-10 border border-border-color overflow-hidden flex flex-col max-h-[90vh]">
+        
+        <div class="flex items-center justify-between p-5 border-b border-border-color bg-bg-color">
+          <div>
+            <h2 class="text-xl font-bold font-outfit text-text-main">Seleccionar Edición</h2>
+            <p class="text-sm text-text-muted">Selecciona la edición que deseas comprar.</p>
+          </div>
+          <button (click)="cerrarModalEdiciones()" class="text-text-muted hover:text-danger-color transition-colors p-1 rounded-lg hover:bg-danger-color/10">
+            <lucide-icon name="x" [size]="20"></lucide-icon>
+          </button>
+        </div>
+
+        <div class="p-6 overflow-y-auto flex-1 space-y-4">
+          <div *ngIf="cargandoEdiciones" class="flex justify-center py-8">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-blue"></div>
+          </div>
+          
+          <div *ngIf="!cargandoEdiciones && edicionesDisponibles.length === 0" class="text-center py-8 text-text-muted">
+            No hay ediciones disponibles.
+          </div>
+
+          <div *ngFor="let edicion of edicionesDisponibles" class="flex flex-col sm:flex-row gap-4 p-4 border border-border-color rounded-xl hover:border-brand-blue/50 transition-colors bg-bg-color">
+            <img [src]="edicion.portadaBase64 || 'assets/images/book-cover.jpg'" alt="Portada" class="h-24 w-16 object-cover rounded shadow-sm">
+            <div class="flex-1 flex flex-col justify-center">
+              <h4 class="font-bold text-text-main">{{ edicion.autor }}</h4>
+              <div class="text-sm text-text-muted flex items-center gap-3 mt-1">
+                <span title="Editorial"><lucide-icon name="book-open" [size]="14" class="inline mr-1"></lucide-icon>{{ edicion.editorial }}</span>
+                <span title="ISBN"><lucide-icon name="layers" [size]="14" class="inline mr-1"></lucide-icon>{{ edicion.isbn || 'N/A' }}</span>
+              </div>
+            </div>
+            <div class="flex flex-col items-end justify-center gap-2 border-t sm:border-t-0 sm:border-l border-border-color pt-3 sm:pt-0 sm:pl-4">
+              <div class="font-bold text-brand-blue text-lg">RD$ {{ edicion.precio }}</div>
+              <div class="text-xs text-text-muted">{{ edicion.cantidadDisponible }} disponibles</div>
+              <button (click)="confirmarCompraEdicion(edicion)" class="mt-1 px-4 py-1.5 bg-brand-blue hover:bg-brand-dark text-white rounded-lg text-sm font-semibold transition-colors">
+                Comprar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Gestión de Ediciones (Admin) -->
+    <div *ngIf="mostrarModalGestionEdiciones" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" (click)="cerrarModalGestionEdiciones()"></div>
+      <div class="bg-surface-color w-full max-w-4xl rounded-2xl shadow-xl z-10 border border-border-color overflow-hidden flex flex-col max-h-[90vh]">
+        
+        <div class="flex items-center justify-between p-5 border-b border-border-color bg-bg-color">
+          <div>
+            <h2 class="text-xl font-bold font-outfit text-text-main">Gestionar Ediciones</h2>
+            <p class="text-sm text-text-muted">Administra las ediciones de esta obra.</p>
+          </div>
+          <button (click)="cerrarModalGestionEdiciones()" class="text-text-muted hover:text-danger-color transition-colors p-1 rounded-lg hover:bg-danger-color/10">
+            <lucide-icon name="x" [size]="20"></lucide-icon>
+          </button>
+        </div>
+
+        <div class="p-6 overflow-y-auto flex-1 space-y-4">
+          <div *ngIf="cargandoEdicionesAdmin" class="flex justify-center py-8">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-blue"></div>
+          </div>
+          
+          <div *ngIf="!cargandoEdicionesAdmin && edicionesAdmin.length === 0" class="text-center py-8 text-text-muted">
+            No hay ediciones registradas para esta obra.
+          </div>
+
+          <div *ngFor="let edicion of edicionesAdmin" class="flex flex-col sm:flex-row gap-4 p-4 border border-border-color rounded-xl hover:border-brand-blue/50 transition-colors bg-bg-color items-center">
+            <img [src]="edicion.portadaBase64 || 'assets/images/book-cover.jpg'" alt="Portada" class="h-24 w-16 object-cover rounded shadow-sm">
+            <div class="flex-1 flex flex-col justify-center">
+              <h4 class="font-bold text-text-main">{{ edicion.autor }}</h4>
+              <div class="text-sm text-text-muted flex items-center gap-3 mt-1">
+                <span title="Editorial"><lucide-icon name="book-open" [size]="14" class="inline mr-1"></lucide-icon>{{ edicion.editorial }}</span>
+                <span title="ISBN"><lucide-icon name="layers" [size]="14" class="inline mr-1"></lucide-icon>{{ edicion.isbn || 'N/A' }}</span>
+              </div>
+              <div class="text-xs text-text-muted mt-2 grid grid-cols-2 gap-x-4 gap-y-1">
+                <div><span class="font-semibold">Precio:</span> RD$ {{ edicion.precio }}</div>
+                <div><span class="font-semibold">Total:</span> {{ edicion.cantidadTotalEjemplares }} ej.</div>
+                <div><span class="font-semibold text-green-600">Disponibles:</span> {{ edicion.cantidadDisponible }}</div>
+                <div><span class="font-semibold text-orange-500">Prestados:</span> {{ edicion.cantidadPrestada }}</div>
+                <div class="col-span-2"><span class="font-semibold text-red-500">Fuera de servicio:</span> {{ edicion.cantidadFueraDeServicio }}</div>
+              </div>
+            </div>
+            <div class="flex flex-col items-stretch justify-center gap-2 border-t sm:border-t-0 sm:border-l border-border-color pt-3 sm:pt-0 sm:pl-4">
+              <button (click)="editarLibro(edicion.id)" class="px-3 py-1.5 bg-surface-hover hover:bg-brand-blue/10 text-text-main hover:text-brand-blue rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1">
+                <lucide-icon name="edit" [size]="14"></lucide-icon> Editar
+              </button>
+              <button (click)="abrirModalAgregarExistencias(edicion)" class="px-3 py-1.5 bg-surface-hover hover:bg-emerald-500/10 text-text-main hover:text-emerald-500 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1">
+                <lucide-icon name="plus" [size]="14"></lucide-icon> Existencias
+              </button>
+              <button (click)="eliminarLibro(edicion)" class="px-3 py-1.5 bg-surface-hover hover:bg-danger-color/10 text-text-main hover:text-danger-color rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1">
+                <lucide-icon name="trash-2" [size]="14"></lucide-icon> Eliminar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   `
 })
 export class LibrosComponent implements OnInit {
+  public authService = inject(AuthService);
   private libroService = inject(LibroService);
+  private solicitudService = inject(SolicitudService);
   private fb = inject(FormBuilder);
   
-  paginatedResult: PaginatedList<LibroResponseDto> | null = null;
+  paginatedResult: PaginatedList<any> | null = null;
   isLoading = true;
   isSaving = false;
   mostrarModal = false;
+  mostrarModalEdiciones = false;
+  cargandoEdiciones = false;
+  edicionesDisponibles: any[] = [];
+  
+  mostrarModalGestionEdiciones = false;
+  cargandoEdicionesAdmin = false;
+  edicionesAdmin: any[] = [];
   errorMessage = '';
+  searchTerm = '';
 
   autores: any[] = [];
   editoriales: any[] = [];
@@ -278,16 +420,31 @@ export class LibrosComponent implements OnInit {
 
   cargarLibros(page: number = 1) {
     this.isLoading = true;
-    this.libroService.obtenerTodos(page, 20).subscribe({
-      next: (data) => {
-        this.paginatedResult = data;
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error('Error al cargar libros:', err);
-        this.isLoading = false;
-      }
-    });
+    const user = this.authService.getCurrentUser();
+    
+    if (user && user.rol === 'Lector') {
+      this.libroService.obtenerCatalogoLector(page, 20, this.searchTerm).subscribe({
+        next: (data) => {
+          this.paginatedResult = data;
+          this.isLoading = false;
+        },
+        error: (err: any) => {
+          console.error('Error al cargar libros:', err);
+          this.isLoading = false;
+        }
+      });
+    } else {
+      this.libroService.obtenerCatalogoAdmin(page, 20, this.searchTerm).subscribe({
+        next: (data) => {
+          this.paginatedResult = data;
+          this.isLoading = false;
+        },
+        error: (err: any) => {
+          console.error('Error al cargar libros:', err);
+          this.isLoading = false;
+        }
+      });
+    }
   }
 
   abrirModal() {
@@ -319,22 +476,13 @@ export class LibrosComponent implements OnInit {
   }
 
   onSearch(event: any) {
-    const term = event.target.value.toLowerCase();
-    if (!term) {
-      this.cargarLibros(); // Reload original page if empty
-      return;
-    }
-    // Simple client-side filter for demonstration
-    if (this.paginatedResult && this.paginatedResult.items) {
-      this.paginatedResult.items = this.paginatedResult.items.filter(l => 
-        l.nombre?.toLowerCase().includes(term) || 
-        l.isbn?.toLowerCase().includes(term) || 
-        l.autor?.nombre?.toLowerCase().includes(term)
-      );
-    }
+    this.searchTerm = event.target.value;
+    
+    // Todos los roles ahora consumen un endpoint que soporta búsqueda del lado del servidor
+    this.cargarLibros(1);
   }
 
-  getCategoriasText(libro: LibroResponseDto): string {
+  getCategoriasText(libro: any): string {
     if (!libro.categorias || libro.categorias.length === 0) return 'General';
     return libro.categorias.map((c: any) => c.nombre).join(', ');
   }
@@ -346,7 +494,7 @@ export class LibrosComponent implements OnInit {
     this.errorMessage = '';
     
     const formValue = this.libroForm.value;
-    
+
     // Mapear los datos al DTO esperado
     const requestData = {
       nombre: formValue.nombre,
@@ -370,7 +518,7 @@ export class LibrosComponent implements OnInit {
           this.cerrarModal();
           this.cargarLibros();
         },
-        error: (err) => {
+        error: (err: any) => {
           this.isSaving = false;
           this.errorMessage = err.error?.message || 'Ocurrió un error al actualizar el libro.';
         }
@@ -382,7 +530,7 @@ export class LibrosComponent implements OnInit {
           this.cerrarModal();
           this.cargarLibros();
         },
-        error: (err) => {
+        error: (err: any) => {
           this.isSaving = false;
           this.errorMessage = err.error?.message || 'Ocurrió un error al guardar el libro.';
         }
@@ -392,35 +540,103 @@ export class LibrosComponent implements OnInit {
 
   libroIdEditando: number | null = null;
 
-  editarLibro(libro: LibroResponseDto) {
-    this.libroIdEditando = libro.id;
-    this.libroForm.patchValue({
-      nombre: libro.nombre,
-      autorId: libro.autor?.id,
-      editorialId: libro.editorial?.id,
-      categoriaIds: libro.categorias ? [...libro.categorias] : [],
-      isbn: libro.isbn,
-      paginas: libro.paginas,
-      precio: libro.precio,
-      cantidadInicial: libro.cantidadDisponible,
-      sinopsis: libro.sinopsis,
-      portadaBase64: libro.portadaBase64
+  editarLibro(id: number) {
+    this.libroService.obtenerPorId(id).subscribe({
+      next: (libro) => {
+        this.libroIdEditando = libro.id;
+        this.libroForm.patchValue({
+          nombre: libro.nombre,
+          autorId: libro.autor?.id,
+          editorialId: libro.editorial?.id,
+          categoriaIds: libro.categorias ? libro.categorias : [],
+          isbn: libro.isbn,
+          paginas: libro.paginas,
+          precio: libro.precio,
+          cantidadInicial: libro.cantidadDisponible,
+          sinopsis: libro.sinopsis,
+          portadaBase64: libro.portadaBase64
+        });
+        this.errorMessage = '';
+        this.mostrarModal = true;
+      },
+      error: (err: any) => {
+        alert('Error al cargar la información del libro.');
+      }
     });
-    this.errorMessage = '';
-    this.mostrarModal = true;
   }
 
-  eliminarLibro(id: number) {
-    if (confirm('¿Está seguro de que desea eliminar este libro? Esta acción no se puede deshacer.')) {
-      this.libroService.eliminar(id).subscribe({
+  eliminarLibro(edicion: any) {
+    if (confirm(`¿Está seguro de que desea eliminar la edición de la editorial ${edicion.editorial} (ISBN: ${edicion.isbn || 'N/A'})?\n\nADVERTENCIA: Las demás ediciones de esta obra NO serán eliminadas. Esta acción no se puede deshacer.`)) {
+      this.libroService.eliminar(edicion.id).subscribe({
         next: () => {
-          this.cargarLibros();
+          this.recargarEdicionesAdmin(); // Recargar el modal
+          this.cargarLibros(); // Recargar el catálogo
         },
-        error: (err) => {
-          console.error('Error al eliminar libro', err);
+        error: (err: any) => {
+          alert(err.error?.message || 'Error al eliminar la edición.');
         }
       });
     }
+  }
+
+  nuevaEdicion(libroAgrupado: any) {
+    this.abrirModal();
+    this.libroForm.patchValue({ nombre: libroAgrupado.titulo });
+  }
+
+  grupoCatalogoIdActual: string | null = null;
+
+  gestionarEdiciones(libroAgrupado: any) {
+    this.mostrarModalGestionEdiciones = true;
+    this.cargandoEdicionesAdmin = true;
+    this.edicionesAdmin = [];
+    this.grupoCatalogoIdActual = libroAgrupado.grupoCatalogoId;
+    
+    this.recargarEdicionesAdmin();
+  }
+
+  recargarEdicionesAdmin() {
+    if (!this.grupoCatalogoIdActual) return;
+    this.cargandoEdicionesAdmin = true;
+    this.libroService.obtenerEdicionesDeGrupoAdmin(this.grupoCatalogoIdActual).subscribe({
+      next: (ediciones) => {
+        this.edicionesAdmin = ediciones;
+        this.cargandoEdicionesAdmin = false;
+        if (ediciones.length === 0) {
+          this.cerrarModalGestionEdiciones(); // Si se eliminaron todas
+        }
+      },
+      error: () => {
+        this.cargandoEdicionesAdmin = false;
+        alert('Error al cargar las ediciones para administrar.');
+      }
+    });
+  }
+
+  cerrarModalGestionEdiciones() {
+    this.mostrarModalGestionEdiciones = false;
+    this.grupoCatalogoIdActual = null;
+  }
+
+  abrirModalAgregarExistencias(edicion: any) {
+    const cantidad = prompt(`¿Cuántos ejemplares nuevos de la edición de la editorial ${edicion.editorial} deseas agregar?`);
+    if (!cantidad) return;
+    const num = parseInt(cantidad, 10);
+    if (isNaN(num) || num <= 0) {
+      alert('Por favor ingresa un número válido mayor a 0.');
+      return;
+    }
+    
+    this.libroService.agregarExistencias(edicion.id, { cantidad: num }).subscribe({
+      next: () => {
+        alert('Ejemplares agregados correctamente.');
+        this.recargarEdicionesAdmin();
+        this.cargarLibros();
+      },
+      error: (err) => {
+        alert(err.error?.message || 'Ocurrió un error al agregar existencias.');
+      }
+    });
   }
 
   addAutorFn = (name: string) => {
@@ -430,7 +646,7 @@ export class LibrosComponent implements OnInit {
           this.autores = [...this.autores, created];
           resolve(created);
         },
-        error: (err) => {
+        error: (err: any) => {
           console.error('Error creando autor', err);
           reject(err);
         }
@@ -445,7 +661,7 @@ export class LibrosComponent implements OnInit {
           this.editoriales = [...this.editoriales, created];
           resolve(created);
         },
-        error: (err) => {
+        error: (err: any) => {
           console.error('Error creando editorial', err);
           reject(err);
         }
@@ -460,11 +676,95 @@ export class LibrosComponent implements OnInit {
           this.categorias = [...this.categorias, created];
           resolve(created);
         },
-        error: (err) => {
+        error: (err: any) => {
           console.error('Error creando categoria', err);
           reject(err);
         }
       });
+    });
+  }
+
+  solicitar(libro: any, tipo: number) {
+    const user = this.authService.getCurrentUser();
+    if (!user) return;
+
+    let diasSolicitados = 0;
+    if (tipo === 1) { // Prestamo
+      const diasStr = prompt('¿Cuántos días necesitas el libro? (Máximo 30 días)');
+      if (!diasStr) return; // Canceló
+      diasSolicitados = parseInt(diasStr, 10);
+      if (isNaN(diasSolicitados) || diasSolicitados <= 0 || diasSolicitados > 30) {
+        alert('Por favor ingresa un número válido entre 1 y 30 días.');
+        return;
+      }
+    } else { // Compra
+      if (libro.grupoCatalogoId && libro.tieneMultiplesEdiciones) {
+        // Abrir modal de ediciones
+        this.mostrarModalEdiciones = true;
+        this.cargandoEdiciones = true;
+        this.edicionesDisponibles = [];
+        this.libroService.obtenerEdicionesDeGrupo(libro.grupoCatalogoId).subscribe({
+          next: (ediciones) => {
+            this.edicionesDisponibles = ediciones;
+            this.cargandoEdiciones = false;
+          },
+          error: () => {
+            this.cargandoEdiciones = false;
+            alert('Error al cargar las ediciones disponibles.');
+            this.cerrarModalEdiciones();
+          }
+        });
+        return;
+      }
+      
+      const precioMostrar = libro.precioMinimo !== undefined ? libro.precioMinimo : libro.precio;
+      if (!confirm(`¿Confirmas la solicitud de compra por RD$ ${precioMostrar}?`)) {
+        return;
+      }
+    }
+
+    this.ejecutarSolicitud({
+      visitanteId: user.id,
+      tipo: tipo,
+      diasSolicitados: tipo === 1 ? diasSolicitados : undefined,
+      grupoCatalogoId: libro.grupoCatalogoId,
+      libroId: libro.grupoCatalogoId ? undefined : libro.id
+    });
+  }
+
+  confirmarCompraEdicion(edicion: any) {
+    if (!confirm(`¿Confirmas la compra de esta edición por RD$ ${edicion.precio}?`)) {
+      return;
+    }
+    
+    const user = this.authService.getCurrentUser();
+    if (!user) return;
+
+    this.cerrarModalEdiciones();
+
+    this.ejecutarSolicitud({
+      visitanteId: user.id,
+      tipo: 2,
+      libroId: edicion.id
+    });
+  }
+
+  cerrarModalEdiciones() {
+    this.mostrarModalEdiciones = false;
+  }
+
+  private ejecutarSolicitud(payload: any) {
+    this.solicitudService.crear(payload).subscribe({
+      next: () => {
+        alert('Solicitud enviada correctamente. Revisa la sección de "Mis Solicitudes".');
+      },
+      error: (err: any) => {
+        if (err.error?.code === 'EDITION_REQUIRED_FOR_PURCHASE') {
+          alert('Debes seleccionar una edición específica para comprar esta obra. Por favor recarga e inténtalo de nuevo.');
+        } else {
+          alert(err.error?.message || 'Error al procesar la solicitud.');
+        }
+      }
     });
   }
 }

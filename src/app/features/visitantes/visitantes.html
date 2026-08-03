@@ -28,7 +28,7 @@
             <td style="font-weight: 500;">{{ v.nombreCompleto }}</td>
             <td>{{ v.cedula }}</td>
             <td>
-              <span class="badge badge-info">{{ v.tipo }}</span>
+              <span class="badge badge-info">{{ v.tipo === 1 ? 'Estudiante' : (v.tipo === 2 ? 'Docente' : (v.tipo === 3 ? 'Externo' : v.tipo)) }}</span>
             </td>
             <td>
               <button class="action-icon-btn"><span class="material-symbols-outlined">edit</span></button>

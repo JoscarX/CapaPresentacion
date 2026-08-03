@@ -25,9 +25,20 @@ import { NgSelectModule } from '@ng-select/ng-select';
               <h2 class="text-2xl font-outfit font-bold text-text-main">Control de Préstamos</h2>
               <p class="text-sm text-text-muted mt-1">Supervisa y gestiona los préstamos de la biblioteca.</p>
             </div>
-            <div class="relative">
-              <lucide-icon name="search" [size]="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"></lucide-icon>
-              <input type="text" placeholder="Buscar..." class="pl-9 pr-4 py-2 bg-bg-color border border-border-color rounded-xl text-sm focus:outline-none focus:border-brand-blue transition-colors">
+            <div class="flex flex-col sm:flex-row items-end sm:items-center gap-3">
+              <!-- Date Range Filter -->
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-text-muted hidden md:inline">Devolución:</span>
+                <input type="date" [(ngModel)]="fechaDesde" (ngModelChange)="aplicarFiltro()" class="px-3 py-2 bg-bg-color border border-border-color rounded-xl text-sm focus:outline-none focus:border-brand-blue transition-colors">
+                <span class="text-xs text-text-muted">-</span>
+                <input type="date" [(ngModel)]="fechaHasta" (ngModelChange)="aplicarFiltro()" class="px-3 py-2 bg-bg-color border border-border-color rounded-xl text-sm focus:outline-none focus:border-brand-blue transition-colors">
+              </div>
+              
+              <!-- Search Filter -->
+              <div class="relative">
+                <lucide-icon name="search" [size]="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"></lucide-icon>
+                <input type="text" [(ngModel)]="searchTerm" (ngModelChange)="aplicarFiltro()" placeholder="Buscar por libro o visitante..." class="pl-9 pr-4 py-2 bg-bg-color border border-border-color rounded-xl text-sm focus:outline-none focus:border-brand-blue transition-colors">
+              </div>
             </div>
           </div>
           
@@ -60,7 +71,7 @@ import { NgSelectModule } from '@ng-select/ng-select';
         <div class="flex-1 overflow-y-auto p-6 space-y-4">
           <ng-container *ngIf="!isLoading; else loading">
             
-            <div *ngFor="let prestamo of prestamos" class="flex flex-col sm:flex-row gap-4 p-4 rounded-xl border transition-all group" 
+            <div *ngFor="let prestamo of prestamosFiltrados" class="flex flex-col sm:flex-row gap-4 p-4 rounded-xl border transition-all group" 
                  [ngClass]="prestamo.estado === 'Vencido' ? 'border-danger-color/30 bg-danger-color/5' : (prestamo.estado === 'Devuelto' ? 'border-border-color bg-bg-color opacity-80' : 'border-border-color hover:border-brand-blue/30 bg-surface-color')">
               
               <div class="w-16 h-24 bg-brand-light rounded-lg overflow-hidden flex-shrink-0 relative flex items-center justify-center border border-border-color">
@@ -118,7 +129,7 @@ import { NgSelectModule } from '@ng-select/ng-select';
             </div>
 
             <!-- Empty State -->
-            <div *ngIf="prestamos.length === 0" class="py-16 flex flex-col items-center justify-center text-center">
+            <div *ngIf="prestamosFiltrados.length === 0" class="py-16 flex flex-col items-center justify-center text-center">
               <div class="w-20 h-20 bg-bg-color rounded-full flex items-center justify-center text-border-color mb-4 border-2 border-dashed border-border-color">
                 <lucide-icon name="book-open" [size]="32"></lucide-icon>
               </div>
@@ -189,9 +200,17 @@ import { NgSelectModule } from '@ng-select/ng-select';
                       {{ visitanteSeleccionado.estado || 'Habilitado' }}
                     </span>
                   </div>
-                  <span class="text-xs font-medium" [ngClass]="visitanteSeleccionado.estado === 'Suspendido' ? 'text-danger-color' : 'text-text-muted'">
-                    Sanciones activas: {{ visitanteSeleccionado.sancionesActivas || 0 }}
-                  </span>
+                  <div class="flex items-center gap-3">
+                    <span class="text-xs font-medium" [ngClass]="visitanteSeleccionado.estado === 'Suspendido' ? 'text-danger-color' : 'text-text-muted'">
+                      Sanciones activas: {{ visitanteSeleccionado.sancionesActivas || 0 }}
+                    </span>
+                    <span class="text-xs font-medium text-text-muted border-l border-border-color pl-3 hidden sm:inline">
+                      Libros prestados: {{ visitanteSeleccionado.librosPrestados || 0 }}
+                    </span>
+                    <span class="text-xs font-medium text-text-muted border-l border-border-color pl-3 hidden sm:inline">
+                      Préstamos activos: {{ visitanteSeleccionado.prestamosActivos || 0 }}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -224,12 +243,16 @@ import { NgSelectModule } from '@ng-select/ng-select';
 
             <!-- Días -->
             <div class="space-y-1.5">
-              <label class="text-xs font-semibold text-text-main uppercase tracking-wider ml-1">Modalidad de Préstamo</label>
-              <select formControlName="dias" class="w-full bg-bg-color border border-border-color rounded-xl py-3 px-4 text-sm font-medium text-text-main focus:outline-none focus:border-brand-blue transition-all appearance-none cursor-pointer">
-                <option value="3">3 Días (Lectura Rápida)</option>
-                <option value="7">7 Días (Estándar)</option>
-                <option value="15">15 Días (Investigación)</option>
-              </select>
+              <label class="text-xs font-semibold text-text-main uppercase tracking-wider ml-1">Días de Préstamo (Máx. 30)</label>
+              <input type="number" min="1" max="30" formControlName="dias" class="w-full bg-bg-color border border-border-color rounded-xl py-3 px-4 text-sm font-medium text-text-main focus:outline-none focus:border-brand-blue transition-all" placeholder="Ej: 7" />
+            </div>
+
+            <!-- Consola de Pago -->
+            <div *ngIf="consoleMessages.length > 0" class="mt-4 p-4 bg-slate-800 rounded-xl border border-slate-700 animate-fade-in">
+              <h4 class="text-xs font-semibold text-slate-300 mb-2">Simulación de Pago:</h4>
+              <div class="space-y-1">
+                <p *ngFor="let msg of consoleMessages" class="text-xs text-green-400 font-mono">> {{ msg }}</p>
+              </div>
             </div>
 
             <button type="submit" [disabled]="prestamoForm.invalid || isSaving || visitanteSeleccionado?.estado === 'Suspendido'" 
@@ -254,14 +277,20 @@ export class PrestamosComponent implements OnInit {
   private fb = inject(FormBuilder);
 
   prestamos: any[] = [];
+  prestamosFiltrados: any[] = [];
   visitantes: any[] = [];
   libros: any[] = [];
+  
+  searchTerm: string = '';
+  fechaDesde: string = '';
+  fechaHasta: string = '';
 
   activeTab: 'todos' | 'activos' | 'vencidos' | 'devueltos' = 'activos';
   
   isLoading = false;
   isSaving = false;
   errorMessage = '';
+  consoleMessages: string[] = [];
   
   prestamoForm: FormGroup;
   visitanteSeleccionado: any = null;
@@ -282,7 +311,7 @@ export class PrestamosComponent implements OnInit {
     this.prestamoForm = this.fb.group({
       visitanteId: [null, Validators.required],
       libroId: [null, Validators.required],
-      dias: ['7', Validators.required]
+      dias: [7, [Validators.required, Validators.min(1), Validators.max(30)]]
     });
   }
 
@@ -301,11 +330,13 @@ export class PrestamosComponent implements OnInit {
     if (this.activeTab === 'todos' || this.activeTab === 'devueltos') {
       this.prestamoService.obtenerTodos().subscribe({
         next: (data) => {
+          let sorted = data.sort((a: any, b: any) => new Date(b.fechaInicio || b.fechaCreacion).getTime() - new Date(a.fechaInicio || a.fechaCreacion).getTime());
           if (this.activeTab === 'devueltos') {
-            this.prestamos = data.filter(p => p.estado === 'Devuelto');
+            this.prestamos = sorted.filter((p: any) => p.estado === 'Devuelto');
           } else {
-            this.prestamos = data;
+            this.prestamos = sorted;
           }
+          this.aplicarFiltro();
           this.isLoading = false;
         },
         error: () => this.isLoading = false
@@ -313,7 +344,8 @@ export class PrestamosComponent implements OnInit {
     } else if (this.activeTab === 'activos') {
       this.prestamoService.obtenerActivos().subscribe({
         next: (data) => {
-          this.prestamos = data;
+          this.prestamos = data.sort((a: any, b: any) => new Date(b.fechaInicio || b.fechaCreacion).getTime() - new Date(a.fechaInicio || a.fechaCreacion).getTime());
+          this.aplicarFiltro();
           this.isLoading = false;
         },
         error: () => this.isLoading = false
@@ -321,12 +353,47 @@ export class PrestamosComponent implements OnInit {
     } else if (this.activeTab === 'vencidos') {
       this.prestamoService.obtenerVencidos().subscribe({
         next: (data) => {
-          this.prestamos = data;
+          this.prestamos = data.sort((a: any, b: any) => new Date(b.fechaInicio || b.fechaCreacion).getTime() - new Date(a.fechaInicio || a.fechaCreacion).getTime());
+          this.aplicarFiltro();
           this.isLoading = false;
         },
         error: () => this.isLoading = false
       });
     }
+  }
+
+  aplicarFiltro() {
+    let filtered = [...this.prestamos];
+
+    // 1. Text Search Filter
+    if (this.searchTerm && this.searchTerm.trim() !== '') {
+      const term = this.searchTerm.toLowerCase().trim();
+      filtered = filtered.filter(p => 
+        (p.tituloLibro && p.tituloLibro.toLowerCase().includes(term)) ||
+        (p.nombreVisitante && p.nombreVisitante.toLowerCase().includes(term))
+      );
+    }
+
+    // 2. Date Range Filter
+    if (this.fechaDesde) {
+      const fd = new Date(this.fechaDesde + 'T00:00:00').setHours(0,0,0,0);
+      filtered = filtered.filter(p => {
+        if (!p.fechaEntrega) return false;
+        const pd = new Date(p.fechaEntrega).setHours(0,0,0,0);
+        return pd >= fd;
+      });
+    }
+
+    if (this.fechaHasta) {
+      const fh = new Date(this.fechaHasta + 'T00:00:00').setHours(0,0,0,0);
+      filtered = filtered.filter(p => {
+        if (!p.fechaEntrega) return false;
+        const pd = new Date(p.fechaEntrega).setHours(0,0,0,0);
+        return pd <= fh;
+      });
+    }
+
+    this.prestamosFiltrados = filtered;
   }
 
   cargarSelects() {
@@ -353,9 +420,13 @@ export class PrestamosComponent implements OnInit {
 
     this.isSaving = true;
     this.errorMessage = '';
+    this.consoleMessages = [];
 
     const value = this.prestamoForm.value;
-    const dias = parseInt(value.dias, 10);
+    let dias = parseInt(value.dias, 10);
+    if (dias > 30) dias = 30;
+    if (dias < 1 || isNaN(dias)) dias = 1;
+
     const fechaEntrega = new Date();
     fechaEntrega.setDate(fechaEntrega.getDate() + dias);
 
@@ -365,20 +436,35 @@ export class PrestamosComponent implements OnInit {
       fechaEntrega: fechaEntrega.toISOString()
     };
 
-    this.prestamoService.registrar(req).subscribe({
-      next: () => {
-        this.isSaving = false;
-        this.prestamoForm.reset({ visitanteId: null, libroId: null, dias: '7' });
-        this.visitanteSeleccionado = null;
-        this.libroSeleccionado = null;
-        this.cargarDatosPorTab();
-        this.cargarSelects(); // Actualizar cantidad disponible
-      },
-      error: (err) => {
-        this.isSaving = false;
-        this.errorMessage = err.error?.message || 'Error al procesar préstamo. El servidor ha rechazado la solicitud.';
-      }
-    });
+    let montoDiario = 50;
+    if (dias > 7) montoDiario = 40;
+    if (dias > 15) montoDiario = 30;
+    const monto = dias * montoDiario;
+
+    this.consoleMessages.push(`Iniciando cobro por RD$ ${monto}...`);
+    
+    setTimeout(() => {
+      this.consoleMessages.push(`Pago de RD$ ${monto} recibido exitosamente.`);
+      this.consoleMessages.push(`Generando préstamo en el sistema...`);
+
+      this.prestamoService.registrar(req).subscribe({
+        next: () => {
+          this.isSaving = false;
+          this.consoleMessages.push(`¡Préstamo autorizado y creado!`);
+          this.prestamoForm.reset({ visitanteId: null, libroId: null, dias: 7 });
+          this.visitanteSeleccionado = null;
+          this.libroSeleccionado = null;
+          this.cargarDatosPorTab();
+          this.cargarSelects(); // Actualizar cantidad disponible
+          
+          setTimeout(() => this.consoleMessages = [], 6000);
+        },
+        error: (err) => {
+          this.isSaving = false;
+          this.errorMessage = err.error?.message || 'Error al procesar préstamo.';
+        }
+      });
+    }, 1200);
   }
 
   devolverLibro(id: number) {

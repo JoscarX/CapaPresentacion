@@ -13,6 +13,10 @@ export class ApiService {
     return this.http.get<T>(`${this.BASE_URL}${path}`, { params });
   }
 
+  download(path: string, params: HttpParams = new HttpParams()): Observable<Blob> {
+    return this.http.get(`${this.BASE_URL}${path}`, { params, responseType: 'blob' });
+  }
+
   post<T>(path: string, body: any = {}): Observable<T> {
     return this.http.post<T>(`${this.BASE_URL}${path}`, body);
   }
